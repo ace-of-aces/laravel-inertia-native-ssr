@@ -10,7 +10,7 @@ use laravel::time::ExactDuration;
 
 use super::Job;
 use crate::NativeSsrConfig;
-use crate::error::{Error, Interruption};
+use crate::error::Error;
 use crate::isolate::Isolate;
 
 /// How long to render pages in the browser before another try at a bundle that failed to load.
@@ -71,29 +71,21 @@ impl Worker {
                 continue;
             }
 
-            let result = panic::catch_unwind(AssertUnwindSafe(|| job.span.in_scope(|| self.render(&job))));
+            let _runtime = job.runtime.enter();
+            let result = panic::catch_unwind(AssertUnwindSafe(|| job.span.in_scope(|| self.render(&job.page))));
 
             let _ = job.reply.send(result.unwrap_or(Err(Error::Panicked)));
         }
     }
 
-    fn render(&mut self, job: &Job) -> Result<Option<Rendered>, Error> {
-        let Some(mut isolate) = self.take_isolate()? else {
+    fn render(&mut self, page: &str) -> Result<Option<Rendered>, Error> {
+        let Some(mut isolate) = self.take_isolate() else {
             return Ok(None);
         };
 
-        let interrupt = isolate.interrupt();
         // Whatever the page waited before this doesn't count. Otherwise, once the workers fall behind, every page would
         // be interrupted right away, and they'd do nothing but load isolates...
-        let timeout = *self.options.timeout;
-        let watchdog = job.runtime.spawn(async move {
-            tokio::time::sleep(timeout).await;
-            interrupt.stop(Interruption::TimedOut);
-        });
-
-        let result = isolate.render(&job.page);
-
-        watchdog.abort();
+        let result = isolate.render(page, *self.options.timeout);
 
         // There's no telling what state an interrupted isolate is in...
         if !isolate.is_interrupted() {
@@ -104,24 +96,29 @@ impl Worker {
     }
 
     /// The isolate, which is loaded when there's none. It's `None` for a while after that fails.
-    fn take_isolate(&mut self) -> Result<Option<Isolate>, Error> {
+    fn take_isolate(&mut self) -> Option<Isolate> {
         if self.bundle_changed() {
             self.isolate = None;
             self.retry_at = None;
         }
 
         if let Some(isolate) = self.isolate.take() {
-            return Ok(Some(isolate));
+            return Some(isolate);
         }
 
         if self.retry_at.is_some_and(|retry_at| Instant::now() < retry_at) {
-            return Ok(None);
+            return None;
         }
 
-        let isolate = Isolate::load(&self.options.bundle, self.options.heap_limit);
-        self.retry_at = isolate.is_err().then(|| Instant::now() + RETRY_AFTER);
+        // Whoever waits for it may be gone when it fails, so it's logged here...
+        let isolate = Isolate::load(&self.options.bundle, self.options.heap_limit)
+            .inspect_err(|error| {
+                tracing::error!(%error, "the Inertia SSR bundle failed to load; rendering on the client");
+            })
+            .ok();
+        self.retry_at = isolate.is_none().then(|| Instant::now() + RETRY_AFTER);
 
-        isolate.map(Some)
+        isolate
     }
 
     fn bundle_changed(&mut self) -> bool {

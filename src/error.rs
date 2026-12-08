@@ -23,6 +23,8 @@ pub enum Error {
 pub enum Interruption {
     #[error("the page took longer to render than `INERTIA_SSR_TIMEOUT`")]
     TimedOut,
+    #[error("the SSR bundle took too long to load")]
+    LoadTimedOut,
     #[error("the page needed more memory to render than `INERTIA_SSR_HEAP_LIMIT`")]
     OutOfMemory,
 }

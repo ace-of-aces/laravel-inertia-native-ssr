@@ -6,19 +6,22 @@ mod script;
 
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
+use std::time::Duration;
 
 use inertia::ssr::Rendered;
 use serde::Deserialize;
 
-use crate::error::Error;
+use crate::error::{Error, Interruption};
 use engine::{Engine, Interrupt};
 use script::Script;
+
+/// How long the bundle may take to load. A visitor who waits for it gives up after the configured timeout, as always.
+const LOAD_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A scope to run JavaScript in. Functions that take one return `None` once it has an exception.
 type Scope<'s, 't, 'h, 'i> = v8::PinnedRef<'s, v8::TryCatch<'t, 'h, v8::HandleScope<'i>>>;
 
-/// Renders pages, on the thread that loaded it.
+/// Renders pages, on the thread that loaded it, within a Tokio runtime.
 pub struct Isolate {
     // Dropped before the engine, which they refer to...
     script: Script,
@@ -34,6 +37,7 @@ impl Isolate {
             error,
         })?;
         let mut engine = Engine::start(heap_limit);
+        let _watchdog = engine.watch(LOAD_TIMEOUT, Interruption::LoadTimedOut);
 
         let (script, context) = {
             v8::scope!(let scope, &mut engine.isolate);
@@ -56,12 +60,14 @@ impl Isolate {
     }
 
     /// Render a page object, as JSON. The bundle may return `None`, to leave the page to the browser.
-    pub fn render(&mut self, page: &str) -> Result<Option<Rendered>, Error> {
+    pub fn render(&mut self, page: &str, timeout: Duration) -> Result<Option<Rendered>, Error> {
         #[derive(Deserialize)]
         struct Output {
             head: Vec<String>,
             body: String,
         }
+
+        let _watchdog = self.engine.watch(timeout, Interruption::TimedOut);
 
         let output = {
             v8::scope_with_context!(let scope, &mut self.engine.isolate, &self.context);
@@ -76,11 +82,6 @@ impl Isolate {
         let output: Option<Output> = serde_json::from_str(&output)?;
 
         Ok(output.map(|Output { head, body }| Rendered { head, body }))
-    }
-
-    /// A handle to interrupt the isolate with, from another thread.
-    pub fn interrupt(&self) -> Arc<Interrupt> {
-        Arc::clone(&self.engine.interrupt)
     }
 
     /// Whether the isolate was interrupted, and shouldn't render any more pages.

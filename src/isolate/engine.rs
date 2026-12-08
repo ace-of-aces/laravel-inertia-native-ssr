@@ -1,5 +1,9 @@
 use std::ffi::c_void;
 use std::sync::{Arc, Once, OnceLock};
+use std::time::Duration;
+
+use tokio::task::JoinHandle;
+use tokio::time;
 
 use crate::error::Interruption;
 
@@ -28,6 +32,24 @@ impl Engine {
         isolate.add_near_heap_limit_callback(stop_near_heap_limit, Arc::as_ptr(&interrupt).cast_mut().cast());
 
         Self { isolate, interrupt }
+    }
+
+    /// Interrupt the JavaScript if it takes too long, until the watchdog is dropped.
+    pub fn watch(&self, timeout: Duration, reason: Interruption) -> Watchdog {
+        let interrupt = Arc::clone(&self.interrupt);
+
+        Watchdog(tokio::spawn(async move {
+            time::sleep(timeout).await;
+            interrupt.stop(reason);
+        }))
+    }
+}
+
+pub struct Watchdog(JoinHandle<()>);
+
+impl Drop for Watchdog {
+    fn drop(&mut self) {
+        self.0.abort();
     }
 }
 

@@ -297,6 +297,26 @@ async fn a_bundle_that_fails_to_load_isnt_tried_for_every_page() {
 }
 
 #[laravel::test]
+async fn a_bundle_that_takes_too_long_to_load_is_given_up() {
+    let directory = with_bundle("for (;;) {}");
+    let app = common::configure(directory.path())
+        .with_env("INERTIA_SSR_TIMEOUT", "1")
+        .create();
+    let start = Instant::now();
+    logs();
+
+    assert_rendered_in_browser(&get(&app, "/Dashboard").await);
+
+    write(directory.path(), "bootstrap/ssr/app.js", BUNDLE);
+
+    while !get(&app, "/Dashboard").await.contains("Hello, Taylor") {
+        assert!(start.elapsed() < Duration::from_secs(30));
+    }
+
+    assert_logged("the SSR bundle took too long to load");
+}
+
+#[laravel::test]
 async fn a_bundle_has_to_include_its_packages() {
     let directory = with_bundle("import 'vue'; export default () => {};");
     let app = common::configure(directory.path()).create();
