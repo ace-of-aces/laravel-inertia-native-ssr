@@ -43,7 +43,8 @@ impl Gateway for NativeSsr {
             .inspect_err(|error| {
                 tracing::error!(component = page.component, %error, "Inertia SSR failed; rendering on the client");
             })
-            .ok()?
+            .ok()
+            .flatten()
     }
 }
 
