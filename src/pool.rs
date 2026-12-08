@@ -8,6 +8,7 @@ use std::{io, thread};
 
 use inertia::ssr::Rendered;
 use laravel::config::Config;
+use laravel::context::Context;
 use laravel::time::ExactDuration;
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
@@ -31,9 +32,10 @@ pub struct Pool {
 struct Job {
     page: String,
     reply: oneshot::Sender<Result<Option<Rendered>, Error>>,
-    /// The request's, so that what the page logs belongs to it.
-    span: Span,
     runtime: Handle,
+    /// The request's, so that what the page logs belongs to it.
+    context: Context,
+    span: Span,
 }
 
 impl Pool {
@@ -62,8 +64,9 @@ impl Pool {
         let job = Job {
             page,
             reply,
-            span: Span::current(),
             runtime: Handle::current(),
+            context: Context::current().expect("pages should be rendered inside the application"),
+            span: Span::current(),
         };
 
         // Without any workers left, this drops the job, and `reply` with it...

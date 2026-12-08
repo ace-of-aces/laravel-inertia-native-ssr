@@ -6,7 +6,7 @@ use crate::pool::Pool;
 
 /// Renders pages on the server, in V8 isolates inside the application.
 ///
-/// While the Vite dev server runs, Vite renders the pages instead. A page that fails to render is logged and rendered in
+/// While the Vite dev server runs, Vite renders the pages instead. A page that fails to render is reported and rendered in
 /// the browser. So is every page when `INERTIA_SSR` is off.
 ///
 /// ```
@@ -40,9 +40,8 @@ impl Gateway for NativeSsr {
 
         render(page)
             .await
-            .inspect_err(|error| {
-                tracing::error!(component = page.component, %error, "Inertia SSR failed; rendering on the client");
-            })
+            .with_context(|| format!("the page `{}` couldn't be rendered on the server", page.component))
+            .map_err(laravel::report)
             .ok()
             .flatten()
     }

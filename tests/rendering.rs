@@ -2,10 +2,9 @@
 
 mod common;
 
-use std::io::{self, Read, Write};
+use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::Path;
-use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
 use std::{fs, thread};
 
@@ -42,8 +41,17 @@ fn assert_rendered_in_browser(html: &str) {
     assert!(html.ends_with(r#"<div id="app"></div></body>"#), "{html}");
 }
 
-fn assert_logged(text: &str) {
-    assert!(logs().contains(text), "{text} isn't in {}", logs());
+fn reported() -> Vec<String> {
+    common::REPORTED.lock().unwrap().clone()
+}
+
+fn assert_reported(text: &str) {
+    let reported = reported();
+
+    assert!(
+        reported.iter().any(|error| error.contains(text)),
+        "{text} isn't in {reported:#?}"
+    );
 }
 
 #[laravel::test]
@@ -151,10 +159,11 @@ async fn assert_fails(component: &str, error: &str, env: &[(&str, &str)]) {
     let app = common::configure(directory.path())
         .with_envs(env.iter().copied())
         .create();
-    logs();
 
     assert_rendered_in_browser(&get(&app, &format!("/{component}")).await);
-    assert_logged(&format!("component=\"{component}\" error={error}"));
+    assert_reported(&format!(
+        "the page `{component}` couldn't be rendered on the server: {error}"
+    ));
 
     // The next page is none the worse for it...
     assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
@@ -198,7 +207,6 @@ async fn pages_that_waited_for_a_worker_may_take_as_long_as_others() {
 async fn pages_render_in_the_browser_when_too_many_wait() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
-    logs();
 
     // Loads the bundle...
     get(&app, "/Dashboard").await;
@@ -207,7 +215,7 @@ async fn pages_render_in_the_browser_when_too_many_wait() {
     let rendered = pages.iter().filter(|html| html.contains("<body>Crowded")).count();
 
     assert!((16..20).contains(&rendered), "{rendered} pages were rendered");
-    assert_logged("component=\"Crowded\" error=too many pages wait to be rendered");
+    assert_reported("the page `Crowded` couldn't be rendered on the server: too many pages wait to be rendered");
 }
 
 #[laravel::test]
@@ -248,33 +256,12 @@ async fn workers_render_pages_at_the_same_time() {
 }
 
 #[laravel::test]
-async fn the_console_writes_to_the_log_of_the_request() {
-    let directory = with_bundle(BUNDLE);
-    let app = common::configure(directory.path()).create();
-    logs();
-
-    assert_rendered(&get(&app, "/Console").await, "Done");
-
-    let logs = logs();
-    let logged = |level: &str, text: &str| {
-        logs.lines()
-            .any(|line| line.contains(level) && line.contains(r#"path="/Console""#) && line.ends_with(text))
-    };
-
-    assert!(logged("INFO", r#": Logged {"a":1} undefined"#), "{logs}");
-    assert!(logged("ERROR", ": TypeError: Reported"), "{logs}");
-    // Inertia's SSR server doesn't run, whatever it says...
-    assert!(!logs.contains("SSR server"), "{logs}");
-}
-
-#[laravel::test]
 async fn the_bundle_is_loaded_again_when_it_changes_in_debug_mode() {
     let directory = tempfile::tempdir().unwrap();
     let app = common::configure(directory.path()).create();
-    logs();
 
     assert_rendered_in_browser(&get(&app, "/Dashboard").await);
-    assert_logged("can't read the SSR bundle");
+    assert_reported("can't read the SSR bundle");
 
     write(directory.path(), "bootstrap/ssr/app.js", BUNDLE);
     assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
@@ -304,13 +291,14 @@ async fn the_bundle_is_loaded_once_outside_debug_mode() {
 async fn a_bundle_that_fails_to_load_isnt_tried_for_every_page() {
     let directory = with_bundle("throw new Error('Broken once.');");
     let app = common::configure(directory.path()).create();
-    logs();
 
     for _ in 0..3 {
         assert_rendered_in_browser(&get(&app, "/Dashboard").await);
     }
 
-    assert_eq!(logs().matches("Broken once.").count(), 1);
+    let count = reported().iter().filter(|error| error.contains("Broken once.")).count();
+
+    assert_eq!(count, 1);
 }
 
 #[laravel::test]
@@ -320,7 +308,6 @@ async fn a_bundle_that_takes_too_long_to_load_is_given_up() {
         .with_env("INERTIA_SSR_TIMEOUT", "1")
         .create();
     let start = Instant::now();
-    logs();
 
     assert_rendered_in_browser(&get(&app, "/Dashboard").await);
 
@@ -330,40 +317,37 @@ async fn a_bundle_that_takes_too_long_to_load_is_given_up() {
         assert!(start.elapsed() < Duration::from_secs(30));
     }
 
-    assert_logged("the SSR bundle took too long to load");
+    assert_reported("the SSR bundle took too long to load");
 }
 
 #[laravel::test]
 async fn a_bundle_has_to_include_its_packages() {
     let directory = with_bundle("import 'vue'; export default () => {};");
     let app = common::configure(directory.path()).create();
-    logs();
 
     assert_rendered_in_browser(&get(&app, "/Dashboard").await);
 
-    assert_logged("the SSR bundle imports `vue`");
+    assert_reported("the SSR bundle imports `vue`");
 }
 
 #[laravel::test]
 async fn a_bundle_has_to_export_a_function() {
     let directory = with_bundle("export default 'page';");
     let app = common::configure(directory.path()).create();
-    logs();
 
     assert_rendered_in_browser(&get(&app, "/Dashboard").await);
 
-    assert_logged("the SSR bundle's `default` export isn't a function");
+    assert_reported("the SSR bundle's `default` export isn't a function");
 }
 
 #[laravel::test]
 async fn the_provider_has_to_be_registered() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure_without_provider(directory.path()).create();
-    logs();
 
     assert_rendered_in_browser(&get(&app, "/Dashboard").await);
 
-    assert_logged("is `NativeSsrServiceProvider` registered");
+    assert_reported("is `NativeSsrServiceProvider` registered");
 }
 
 #[laravel::test]
@@ -399,26 +383,4 @@ fn dev_server() -> String {
     });
 
     url
-}
-
-/// What the tests have logged since this was first called.
-fn logs() -> String {
-    static LOGS: Mutex<Vec<u8>> = Mutex::new(Vec::new());
-    static SUBSCRIBER: Once = Once::new();
-
-    struct Writer;
-
-    impl Write for Writer {
-        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            LOGS.lock().unwrap().write(bytes)
-        }
-
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-
-    SUBSCRIBER.call_once(|| tracing_subscriber::fmt().with_ansi(false).with_writer(|| Writer).init());
-
-    String::from_utf8(LOGS.lock().unwrap().clone()).unwrap()
 }

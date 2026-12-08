@@ -5,8 +5,10 @@ use std::time::{Duration, Instant, SystemTime};
 use std::{fs, mem};
 
 use inertia::ssr::Rendered;
+use laravel::ErrorContext;
 use laravel::config::Config;
 use laravel::time::ExactDuration;
+use tracing::Instrument;
 
 use super::Job;
 use crate::NativeSsrConfig;
@@ -65,16 +67,23 @@ impl Worker {
 
     /// Render the pages in the queue until it closes.
     pub fn run(mut self, queue: &Mutex<mpsc::Receiver<Job>>) {
-        while let Some(job) = next(queue) {
+        while let Some(Job {
+            page,
+            reply,
+            runtime,
+            context,
+            span,
+        }) = next(queue)
+        {
             // The visitor left, or has waited for too long...
-            if job.reply.is_closed() {
+            if reply.is_closed() {
                 continue;
             }
 
-            let _runtime = job.runtime.enter();
-            let result = panic::catch_unwind(AssertUnwindSafe(|| job.span.in_scope(|| self.render(&job.page))));
+            let render = context.scope(async { self.render(&page) }.instrument(span));
+            let result = panic::catch_unwind(AssertUnwindSafe(|| runtime.block_on(render)));
 
-            let _ = job.reply.send(result.unwrap_or(Err(Error::Panicked)));
+            let _ = reply.send(result.unwrap_or(Err(Error::Panicked)));
         }
     }
 
@@ -110,11 +119,10 @@ impl Worker {
             return None;
         }
 
-        // Whoever waits for it may be gone when it fails, so it's logged here...
+        // Whoever waits for it may be gone when it fails, so it's reported here...
         let isolate = Isolate::load(&self.options.bundle, self.options.heap_limit)
-            .inspect_err(|error| {
-                tracing::error!(%error, "the Inertia SSR bundle failed to load; rendering on the client");
-            })
+            .context("the SSR bundle couldn't be loaded")
+            .map_err(laravel::report)
             .ok();
         self.retry_at = isolate.is_none().then(|| Instant::now() + RETRY_AFTER);
 

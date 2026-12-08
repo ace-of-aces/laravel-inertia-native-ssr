@@ -8,5 +8,6 @@ mod pool;
 mod provider;
 
 pub use config::NativeSsrConfig;
+pub use error::{Error, Interruption};
 pub use gateway::NativeSsr;
 pub use provider::NativeSsrServiceProvider;
