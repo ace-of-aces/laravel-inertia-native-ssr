@@ -1,8 +1,8 @@
-# Native SSR for Inertia
+# In-Process Inertia SSR for Laravel Rust
 
 Renders your [Inertia](https://inertiajs.com) pages on the server, inside your
 [Laravel Rust](https://github.com/laravel/rust-framework) application. There's no Node process to run next to it: the
-application runs your SSR bundle in V8 itself. It works with React, Svelte and Vue.
+application runs your SSR bundle in [V8](https://v8.dev) itself. Works with React, Svelte and Vue.
 
 ## Installation
 
@@ -72,7 +72,8 @@ INERTIA_SSR=true
 npm run build:ssr
 ```
 
-Vite warns about Node modules that it "externalized". Those are the ones of Inertia's SSR server, which doesn't run here.
+> [!NOTE]
+> Vite warns about Node modules that it "externalized". Those are the ones of Inertia's SSR server, which doesn't run here.
 
 When you deploy, `bootstrap/ssr/app.js` has to be next to your application. You don't have to run `node bootstrap/ssr/app.js` anymore.
 
@@ -83,13 +84,13 @@ While `npm run dev` runs, Vite renders the pages, as it does without this crate.
 
 ## Configuration
 
-| Variable                 | Default                | Description                                                                   |
-| ------------------------ | ---------------------- | ----------------------------------------------------------------------------- |
-| `INERTIA_SSR`            | `false`                | Laravel's own switch for SSR.                                                 |
-| `INERTIA_SSR_BUNDLE`     | `bootstrap/ssr/app.js` | The SSR bundle, relative to your application.                                 |
-| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own V8.       |
-| `INERTIA_SSR_TIMEOUT`    | `5`                    | How many seconds a page may take to render, including its wait for a worker.  |
-| `INERTIA_SSR_HEAP_LIMIT` | `256`                  | How many megabytes of memory the JavaScript of each worker may use.           |
+| Variable                 | Default                | Description                                                                  |
+| ------------------------ | ---------------------- | ---------------------------------------------------------------------------- |
+| `INERTIA_SSR`            | `false`                | Laravel's own switch for SSR.                                                |
+| `INERTIA_SSR_BUNDLE`     | `bootstrap/ssr/app.js` | The SSR bundle, relative to your application.                                |
+| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own V8.      |
+| `INERTIA_SSR_TIMEOUT`    | `5`                    | How many seconds a page may take to render, including its wait for a worker. |
+| `INERTIA_SSR_HEAP_LIMIT` | `256`                  | How many megabytes of memory the JavaScript of each worker may use.          |
 
 ## When a page fails to render
 
@@ -101,9 +102,9 @@ pages rendered in the browser too, change that in your `app.ts`:
 
 ```ts
 createInertiaApp({
-    withApp(app, { ssr }) {
-        app.config.throwUnhandledErrorInProduction = ssr;
-    },
+  withApp(app, { ssr }) {
+    app.config.throwUnhandledErrorInProduction = ssr;
+  },
 });
 ```
 
@@ -119,4 +120,4 @@ Your components run in V8 with the web APIs of [core-js](https://github.com/zloi
 
 ## License
 
-Native SSR for Inertia is open-sourced software licensed under the [MIT license](LICENSE.md).
+`laravel-inertia-native-ssr` is open-sourced software licensed under the [MIT license](LICENSE.md).
