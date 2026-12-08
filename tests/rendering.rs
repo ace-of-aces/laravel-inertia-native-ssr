@@ -99,35 +99,47 @@ async fn pages_dont_wait_for_timers() {
 
 #[laravel::test]
 async fn pages_that_fail_render_in_the_browser() {
+    assert_fails("Throwing", "Error: It broke.\n    at Object.Throwing (", &[]).await;
+    assert_fails("Waiting", "Error: the page waits for something that can't happen", &[]).await;
+}
+
+#[laravel::test]
+async fn pages_that_take_too_long_render_in_the_browser() {
+    for component in ["Endless", "EndlessTimers"] {
+        assert_fails(
+            component,
+            "the page took longer to render than `INERTIA_SSR_TIMEOUT`",
+            &[("INERTIA_SSR_TIMEOUT", "2")],
+        )
+        .await;
+    }
+}
+
+#[laravel::test]
+async fn pages_that_need_too_much_memory_render_in_the_browser() {
+    for component in ["Hungry", "Greedy"] {
+        assert_fails(
+            component,
+            "the page needed more memory to render than `INERTIA_SSR_HEAP_LIMIT`",
+            // It takes a slow machine a while to use that much...
+            &[("INERTIA_SSR_HEAP_LIMIT", "32"), ("INERTIA_SSR_TIMEOUT", "60")],
+        )
+        .await;
+    }
+}
+
+async fn assert_fails(component: &str, error: &str, env: &[(&str, &str)]) {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path())
-        .with_envs([("INERTIA_SSR_TIMEOUT", "1"), ("INERTIA_SSR_HEAP_LIMIT", "32")])
+        .with_envs(env.iter().copied())
         .create();
     logs();
 
-    for (component, error) in [
-        ("Throwing", "Error: It broke.\n    at Object.Throwing ("),
-        ("Waiting", "Error: the page waits for something that can't happen"),
-        ("Endless", "the page took longer to render than `INERTIA_SSR_TIMEOUT`"),
-        (
-            "EndlessTimers",
-            "the page took longer to render than `INERTIA_SSR_TIMEOUT`",
-        ),
-        (
-            "Hungry",
-            "the page needed more memory to render than `INERTIA_SSR_HEAP_LIMIT`",
-        ),
-        (
-            "Greedy",
-            "the page needed more memory to render than `INERTIA_SSR_HEAP_LIMIT`",
-        ),
-    ] {
-        assert_rendered_in_browser(&get(&app, &format!("/{component}")).await);
-        assert_logged(&format!("component=\"{component}\" error={error}"));
+    assert_rendered_in_browser(&get(&app, &format!("/{component}")).await);
+    assert_logged(&format!("component=\"{component}\" error={error}"));
 
-        // The next page is none the worse for it...
-        assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
-    }
+    // The next page is none the worse for it...
+    assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
 }
 
 #[laravel::test]
