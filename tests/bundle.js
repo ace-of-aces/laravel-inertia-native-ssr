@@ -63,6 +63,14 @@ const pages = {
         throw new Error('It broke.');
     },
 
+    ThrowingLater: () =>
+        new Promise((resolve) => {
+            setTimeout(() => {
+                throw new Error('It broke later.');
+            });
+            setTimeout(resolve, 1);
+        }),
+
     Waiting: () => new Promise(() => {}),
 
     Visits: () => `${++visits}`,

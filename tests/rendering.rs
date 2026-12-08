@@ -99,6 +99,15 @@ async fn pages_dont_wait_for_timers() {
 }
 
 #[laravel::test]
+async fn pages_dont_run_the_timers_of_others() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered_in_browser(&get(&app, "/ThrowingLater").await);
+    assert_rendered(&get(&app, "/Delayed").await, "a second, a minute");
+}
+
+#[laravel::test]
 async fn pages_that_fail_render_in_the_browser() {
     assert_fails("Throwing", "Error: It broke.\n    at Object.Throwing (", &[]).await;
     assert_fails("Waiting", "Error: the page waits for something that can't happen", &[]).await;

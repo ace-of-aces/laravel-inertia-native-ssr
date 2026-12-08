@@ -7,11 +7,10 @@ import { clearTimers } from './timers.js';
  * @param {string} json
  */
 export async function render(renderPage, json) {
-    try {
-        return JSON.stringify((await renderPage(parsePage(json))) ?? null);
-    } finally {
-        clearTimers();
-    }
+    // The last page may have left some, such as when it failed...
+    clearTimers();
+
+    return JSON.stringify((await renderPage(parsePage(json))) ?? null);
 }
 
 function parsePage(json) {
