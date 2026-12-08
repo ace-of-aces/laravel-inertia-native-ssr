@@ -8,6 +8,10 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import * as process from 'process';
 
+function wait(duration) {
+    for (const start = Date.now(); Date.now() - start < duration; ) {}
+}
+
 let visits = 0;
 
 const pages = {
@@ -64,9 +68,15 @@ const pages = {
     Visits: () => `${++visits}`,
 
     Slow: () => {
-        for (const start = Date.now(); Date.now() - start < 1400; ) {}
+        wait(1400);
 
         return 'Finally';
+    },
+
+    Crowded: () => {
+        wait(100);
+
+        return 'Crowded';
     },
 
     Endless: () => {

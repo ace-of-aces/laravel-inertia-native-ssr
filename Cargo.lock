@@ -1646,6 +1646,7 @@ name = "laravel-inertia-native-ssr"
 version = "0.1.0"
 dependencies = [
  "deno_core_icudata",
+ "futures-util",
  "inertia-laravel-rust",
  "laravel-rust",
  "serde",

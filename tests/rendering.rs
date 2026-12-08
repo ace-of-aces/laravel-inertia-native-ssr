@@ -9,6 +9,7 @@ use std::sync::{Mutex, Once};
 use std::time::{Duration, Instant};
 use std::{fs, thread};
 
+use futures_util::future::join_all;
 use laravel::testing::prelude::*;
 use tempfile::TempDir;
 
@@ -174,6 +175,22 @@ async fn pages_that_waited_for_a_worker_may_take_as_long_as_others() {
 
     // The second one's visitor had enough of waiting, but the worker finished it, and kept its isolate...
     assert_rendered(&get(&app, "/Visits").await, "2");
+}
+
+#[laravel::test]
+async fn pages_render_in_the_browser_when_too_many_wait() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+    logs();
+
+    // Loads the bundle...
+    get(&app, "/Dashboard").await;
+
+    let pages = join_all((0..20).map(|_| get(&app, "/Crowded"))).await;
+    let rendered = pages.iter().filter(|html| html.contains("<body>Crowded")).count();
+
+    assert!((16..20).contains(&rendered), "{rendered} pages were rendered");
+    assert_logged("component=\"Crowded\" error=too many pages wait to be rendered");
 }
 
 #[laravel::test]

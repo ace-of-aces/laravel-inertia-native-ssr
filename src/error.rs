@@ -12,6 +12,8 @@ pub enum Error {
     Interrupted(#[from] Interruption),
     #[error("the SSR bundle rendered something other than a page: {0}")]
     InvalidPage(#[from] serde_json::Error),
+    #[error("too many pages wait to be rendered, which more `INERTIA_SSR_WORKERS` can help with")]
+    Busy,
     #[error("the worker panicked")]
     Panicked,
 }

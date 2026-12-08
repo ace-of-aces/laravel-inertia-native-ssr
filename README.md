@@ -98,7 +98,7 @@ While `npm run dev` runs, Vite renders the pages, as it does without this crate.
 ## When a page fails to render
 
 The error is logged, and the page is rendered in the browser instead. That also goes for a page that takes too long or
-too much memory. What your components write to the `console` goes to the application's log.
+too much memory, and when more than 16 pages wait for each worker. What your components write to the `console` goes to the application's log.
 
 In production, Vue doesn't let errors in components through: it logs them and renders the rest of the page. To have such
 pages rendered in the browser too, change that in your `app.ts`:
