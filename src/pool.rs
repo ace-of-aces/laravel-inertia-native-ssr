@@ -10,7 +10,7 @@ use laravel::config::Config;
 use laravel::time::ExactDuration;
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
-use tokio::time::{Instant, timeout_at};
+use tokio::time;
 use tracing::Span;
 
 use crate::NativeSsrConfig;
@@ -26,7 +26,6 @@ pub struct Pool {
 /// A page to render.
 struct Job {
     page: String,
-    deadline: Instant,
     reply: oneshot::Sender<Result<Option<Rendered>, Error>>,
     /// The request's, so that what the page logs belongs to it.
     span: Span,
@@ -55,18 +54,16 @@ impl Pool {
     /// Render a page object, as JSON. It's `None` when the page is to be rendered in the browser.
     pub async fn render(&self, page: String) -> Result<Option<Rendered>, Error> {
         let (reply, rendered) = oneshot::channel();
-        let deadline = Instant::now() + *self.timeout;
 
         // Without any workers left, this drops the job, and `reply` with it...
         let _ = self.jobs.send(Job {
             page,
-            deadline,
             reply,
             span: Span::current(),
             runtime: Handle::current(),
         });
 
-        match timeout_at(deadline, rendered).await {
+        match time::timeout(*self.timeout, rendered).await {
             Ok(result) => result.unwrap_or(Err(Error::Panicked)),
             Err(_) => Err(Interruption::TimedOut.into()),
         }

@@ -6,6 +6,7 @@ use std::{fs, mem};
 
 use inertia::ssr::Rendered;
 use laravel::config::Config;
+use laravel::time::ExactDuration;
 
 use super::Job;
 use crate::NativeSsrConfig;
@@ -30,16 +31,23 @@ pub struct Options {
     bundle: PathBuf,
     /// Whether to load the bundle again when it changes.
     watch: bool,
+    timeout: ExactDuration,
     heap_limit: usize,
 }
 
 impl Options {
     pub fn new(config: &Config) -> Self {
-        let NativeSsrConfig { bundle, heap_limit, .. } = config.section();
+        let NativeSsrConfig {
+            bundle,
+            timeout,
+            heap_limit,
+            ..
+        } = config.section();
 
         Self {
             bundle: config.app.base_path.join(bundle),
             watch: config.app.debug,
+            timeout: *timeout,
             heap_limit: heap_limit.saturating_mul(1024 * 1024),
         }
     }
@@ -75,9 +83,11 @@ impl Worker {
         };
 
         let interrupt = isolate.interrupt();
-        let deadline = job.deadline;
+        // Whatever the page waited before this doesn't count. Otherwise, once the workers fall behind, every page would
+        // be interrupted right away, and they'd do nothing but load isolates...
+        let timeout = *self.options.timeout;
         let watchdog = job.runtime.spawn(async move {
-            tokio::time::sleep_until(deadline).await;
+            tokio::time::sleep(timeout).await;
             interrupt.stop(Interruption::TimedOut);
         });
 

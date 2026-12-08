@@ -159,6 +159,37 @@ async fn pages_of_visitors_who_left_dont_hold_up_others_for_long() {
 }
 
 #[laravel::test]
+async fn pages_that_waited_for_a_worker_may_take_as_long_as_others() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path())
+        .with_env("INERTIA_SSR_TIMEOUT", "2")
+        .create();
+
+    assert_rendered(&get(&app, "/Visits").await, "1");
+
+    let (first, second) = tokio::join!(get(&app, "/Slow"), get(&app, "/Slow"));
+
+    assert_rendered(&first, "Finally");
+    assert_rendered_in_browser(&second);
+
+    // The second one's visitor had enough of waiting, but the worker finished it, and kept its isolate...
+    assert_rendered(&get(&app, "/Visits").await, "2");
+}
+
+#[laravel::test]
+async fn a_bundle_may_take_longer_to_load_than_a_page_to_render() {
+    let directory = with_bundle(&format!(
+        "for (const start = Date.now(); Date.now() - start < 1500; ) {{}}\n{BUNDLE}"
+    ));
+    let app = common::configure(directory.path())
+        .with_env("INERTIA_SSR_TIMEOUT", "1")
+        .create();
+
+    assert_rendered_in_browser(&get(&app, "/Dashboard").await);
+    assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
+}
+
+#[laravel::test]
 async fn workers_render_pages_at_the_same_time() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path())

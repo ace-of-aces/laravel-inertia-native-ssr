@@ -8,6 +8,8 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import * as process from 'process';
 
+let visits = 0;
+
 const pages = {
     Dashboard: ({ props }) => `Hello, ${props.name}`,
 
@@ -58,6 +60,14 @@ const pages = {
     },
 
     Waiting: () => new Promise(() => {}),
+
+    Visits: () => `${++visits}`,
+
+    Slow: () => {
+        for (const start = Date.now(); Date.now() - start < 1400; ) {}
+
+        return 'Finally';
+    },
 
     Endless: () => {
         for (;;) {}
