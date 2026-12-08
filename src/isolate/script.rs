@@ -123,8 +123,11 @@ fn settle<'s>(
     loop {
         scope.perform_microtask_checkpoint();
 
+        if scope.has_terminated() {
+            return None;
+        }
+
         match promise.state() {
-            _ if scope.has_terminated() => return None,
             v8::PromiseState::Fulfilled => return Some(promise.result(scope)),
             v8::PromiseState::Rejected => {
                 let error = promise.result(scope);
