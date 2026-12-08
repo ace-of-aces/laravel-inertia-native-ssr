@@ -118,6 +118,11 @@ Your components run in V8 with the web APIs of [core-js](https://github.com/zloi
   nothing.
 - Variables outside of your components are shared between requests, as with any SSR. Don't keep a visitor's data in them.
 
+## Credits
+
+This crate builds on [Thanos Talaridis](https://github.com/talaridisTh)'s
+[pull request](https://github.com/laravel/rust-framework/pull/838) to add V8 rendering to Laravel Rust itself.
+
 ## License
 
 `laravel-inertia-native-ssr` is open-sourced software licensed under the [MIT license](LICENSE.md).
