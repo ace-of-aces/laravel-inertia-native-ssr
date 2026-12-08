@@ -1,5 +1,8 @@
 # In-Process Inertia SSR for Laravel Rust
 
+> [!WARNING]
+> This package is experimental and not meant for production use yet.
+
 Server-side rendering for your [Inertia](https://inertiajs.com) pages inside your
 [Laravel Rust](https://github.com/laravel/rust-framework) application, without a separate Node process. The
 application runs your SSR bundle in [V8](https://v8.dev) itself. Works with React, Svelte and Vue.
