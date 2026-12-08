@@ -30,7 +30,8 @@ export function clearTimers() {
 globalThis.setTimeout = (callback, delay, ...args) => {
     timers.set(++lastId, {
         run: () => callback(...args),
-        due: now + (Number(delay) || 0),
+        // Like in browsers, a delay that isn't a 32-bit integer overflows, and a negative one is none...
+        due: now + Math.max(delay | 0, 0),
     });
 
     return lastId;

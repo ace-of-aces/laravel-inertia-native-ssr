@@ -23,6 +23,7 @@ const pages = {
         setTimeout(() => order.push('a minute'), 60_000);
         setTimeout((text) => order.push(text), 1000, 'a second');
         clearTimeout(setTimeout(() => order.push('never')));
+        setTimeout(() => order.push('at once'), Infinity);
         setInterval(() => order.push('always'));
         await new Promise((resolve) => setTimeout(resolve, 3_600_000));
 

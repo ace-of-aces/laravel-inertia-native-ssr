@@ -102,7 +102,7 @@ async fn pages_dont_wait_for_timers() {
     let app = common::configure(directory.path()).create();
     let start = Instant::now();
 
-    assert_rendered(&get(&app, "/Delayed").await, "a second, a minute");
+    assert_rendered(&get(&app, "/Delayed").await, "at once, a second, a minute");
     assert!(start.elapsed() < Duration::from_secs(5));
 }
 
@@ -112,7 +112,7 @@ async fn pages_dont_run_the_timers_of_others() {
     let app = common::configure(directory.path()).create();
 
     assert_rendered_in_browser(&get(&app, "/ThrowingLater").await);
-    assert_rendered(&get(&app, "/Delayed").await, "a second, a minute");
+    assert_rendered(&get(&app, "/Delayed").await, "at once, a second, a minute");
 }
 
 #[laravel::test]
