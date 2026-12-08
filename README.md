@@ -1,0 +1,122 @@
+# Native SSR for Inertia
+
+Renders your [Inertia](https://inertiajs.com) pages on the server, inside your
+[Laravel Rust](https://github.com/laravel/rust-framework) application. There's no Node process to run next to it: the
+application runs your SSR bundle in V8 itself. It works with React, Svelte and Vue.
+
+## Installation
+
+Laravel Rust 0.2 is required, and Inertia's Vite plugin, which the starter kits come with.
+
+```shell
+cargo add laravel-inertia-native-ssr
+```
+
+The first build downloads V8, which makes your application's binary about 45 MB larger.
+
+Register the service provider in `src/app.rs`:
+
+```rust
+use laravel::foundation::ApplicationBuilder;
+use laravel::prelude::*;
+use laravel_inertia_native_ssr::NativeSsrServiceProvider;
+
+pub fn configure() -> ApplicationBuilder {
+    Application::configure().with_providers(|providers| {
+        providers.add(NativeSsrServiceProvider);
+    })
+}
+```
+
+Render pages with it in your Inertia middleware:
+
+```rust
+use laravel::inertia;
+use laravel_inertia_native_ssr::NativeSsr;
+
+pub struct HandleInertiaRequests;
+
+impl inertia::Middleware for HandleInertiaRequests {
+    fn configure(&self, config: inertia::Config) -> inertia::Config {
+        config.ssr(NativeSsr)
+    }
+}
+```
+
+V8 has no `node_modules`, so add this plugin to your `vite.config.ts`. It makes the SSR bundle a single file:
+
+```ts
+plugins: [
+    // ...
+    {
+        name: 'native-ssr',
+        apply: 'build',
+        config: () => ({
+            ssr: {
+                noExternal: true,
+                target: 'webworker',
+                resolve: { conditions: ['worker', 'browser'] },
+            },
+        }),
+    },
+],
+```
+
+Then turn on SSR in your `.env` file, and build the bundle:
+
+```ini
+INERTIA_SSR=true
+```
+
+```shell
+npm run build:ssr
+```
+
+Vite warns about Node modules that it "externalized". Those are the ones of Inertia's SSR server, which doesn't run here.
+
+When you deploy, `bootstrap/ssr/app.js` has to be next to your application. You don't have to run `node bootstrap/ssr/app.js` anymore.
+
+## Development
+
+While `npm run dev` runs, Vite renders the pages, as it does without this crate. Otherwise your bundle does, and with
+`APP_DEBUG` on, a new build of it is used right away. In production, restart the application.
+
+## Configuration
+
+| Variable                 | Default                | Description                                                                   |
+| ------------------------ | ---------------------- | ----------------------------------------------------------------------------- |
+| `INERTIA_SSR`            | `false`                | Laravel's own switch for SSR.                                                 |
+| `INERTIA_SSR_BUNDLE`     | `bootstrap/ssr/app.js` | The SSR bundle, relative to your application.                                 |
+| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own V8.       |
+| `INERTIA_SSR_TIMEOUT`    | `5`                    | How many seconds a page may take to render, including its wait for a worker.  |
+| `INERTIA_SSR_HEAP_LIMIT` | `256`                  | How many megabytes of memory the JavaScript of each worker may use.           |
+
+## When a page fails to render
+
+The error is logged, and the page is rendered in the browser instead. That also goes for a page that takes too long or
+too much memory. What your components write to the `console` goes to the application's log.
+
+In production, Vue doesn't let errors in components through: it logs them and renders the rest of the page. To have such
+pages rendered in the browser too, change that in your `app.ts`:
+
+```ts
+createInertiaApp({
+    withApp(app, { ssr }) {
+        app.config.throwUnhandledErrorInProduction = ssr;
+    },
+});
+```
+
+## What the JavaScript can use
+
+Your components run in V8 with the web APIs of [core-js](https://github.com/zloirock/core-js), such as `URL` and
+`structuredClone`. It's not Node, nor a browser:
+
+- There's no `fetch`, and there are no Node modules. Load data in your controllers.
+- `setTimeout` doesn't wait: callbacks run in order, as soon as the page has nothing else to do. `setInterval` does
+  nothing.
+- Variables outside of your components are shared between requests, as with any SSR. Don't keep a visitor's data in them.
+
+## License
+
+Native SSR for Inertia is open-sourced software licensed under the [MIT license](LICENSE.md).

@@ -1,0 +1,89 @@
+// An SSR bundle like the one Vite builds: a module that starts Inertia's SSR server and exports a function to render
+// pages with.
+
+import { createServer } from 'http';
+import cluster from 'node:cluster';
+import { existsSync, readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import path from 'node:path';
+import * as process from 'process';
+
+const pages = {
+    Dashboard: ({ props }) => `Hello, ${props.name}`,
+
+    Delayed: async () => {
+        const order = [];
+
+        setTimeout(() => order.push('a minute'), 60_000);
+        setTimeout((text) => order.push(text), 1000, 'a second');
+        clearTimeout(setTimeout(() => order.push('never')));
+        setInterval(() => order.push('always'));
+        await new Promise((resolve) => setTimeout(resolve, 3_600_000));
+
+        return order.join(', ');
+    },
+
+    Web: ({ props }) => {
+        const url = new URL('/search?q=caf%C3%A9#results', 'https://example.com');
+        url.searchParams.append('page', '2');
+
+        return [
+            url.href,
+            url.searchParams.get('q'),
+            structuredClone(new Map([['key', 'value']])).get('key'),
+            new TextEncoder().encode('é%🙂').join(' '),
+            (1234.5).toLocaleString('de-DE'),
+            typeof props.id,
+            props.id,
+        ].join(' | ');
+    },
+
+    Message: () =>
+        new Promise((resolve) => {
+            const { port1, port2 } = new MessageChannel();
+
+            port1.onmessage = ({ data }) => resolve(data);
+            port2.postMessage('Delivered');
+        }),
+
+    Console: () => {
+        console.log('Logged', { a: 1 }, undefined);
+        console.error(new TypeError('Reported'));
+
+        return 'Done';
+    },
+
+    Throwing: () => {
+        throw new Error('It broke.');
+    },
+
+    Waiting: () => new Promise(() => {}),
+
+    Endless: () => {
+        for (;;) {}
+    },
+
+    EndlessTimers: () =>
+        new Promise(() => {
+            const again = () => Promise.resolve().then(() => setTimeout(again));
+
+            again();
+        }),
+
+    Hungry: () => {
+        for (const eaten = []; ; ) {
+            eaten.push(new Array(100_000).fill(0.5));
+        }
+    },
+
+    Greedy: () => new Array(30_000_000).fill(0.5).length,
+};
+
+createServer(() => {}).listen({ port: 13714 }, () => console.log('Inertia SSR server started.'));
+console.log('Starting SSR server on port 13714...');
+
+export default async (page) => {
+    const body = await pages[page.component]?.(page);
+
+    return body && { head: ['<meta name="rendered">'], body };
+};
