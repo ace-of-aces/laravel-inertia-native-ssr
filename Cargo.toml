@@ -15,7 +15,7 @@ include = ["/src", "/runtime/dist", "/README.md", "/LICENSE.md"]
 deno_core_icudata = "0.78"
 # The Inertia adapter that Laravel uses, for its SSR gateway.
 inertia-laravel-rust = { version = "0.1", default-features = false, features = ["ssr"] }
-laravel-rust = { version = "0.2", default-features = false, features = ["inertia"] }
+laravel-rust = { version = ">=0.2, <0.4", default-features = false, features = ["inertia"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

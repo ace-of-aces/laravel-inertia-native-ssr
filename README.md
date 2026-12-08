@@ -9,10 +9,16 @@ application runs your SSR bundle in [V8](https://v8.dev) itself. Works with Reac
 
 ## Installation
 
-Laravel Rust 0.2 is required, and Inertia's Vite plugin, which the starter kits come with.
+Laravel Rust 0.2 or 0.3 is required, and Inertia's Vite plugin, which the starter kits come with.
 
 ```shell
 cargo add laravel-inertia-native-ssr
+```
+
+If your application uses Laravel Rust 0.2, keep Cargo from adding 0.3 next to it, now and after each `cargo update`:
+
+```shell
+cargo update laravel-rust@0.3.0 --precise 0.2.0
 ```
 
 The first build downloads V8, which makes your application's binary about 45 MB larger.

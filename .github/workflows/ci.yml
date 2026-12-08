@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   test:
+    name: Laravel Rust ${{ matrix.laravel }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        laravel: [0.2.0, 0.3.0]
     env:
       CARGO_INCREMENTAL: 0
     steps:
@@ -21,6 +26,8 @@ jobs:
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.laravel }}
 
       - uses: pnpm/action-setup@v4
 
@@ -37,6 +44,9 @@ jobs:
 
       - name: Build the adapters' bundles
         run: pnpm run build:adapters
+
+      - name: Use Laravel Rust ${{ matrix.laravel }}
+        run: cargo update laravel-rust --precise ${{ matrix.laravel }}
 
       - name: Check formatting
         run: cargo fmt --check
