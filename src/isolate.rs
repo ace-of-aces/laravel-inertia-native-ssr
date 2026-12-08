@@ -63,6 +63,7 @@ impl Isolate {
     pub fn render(&mut self, page: &str, timeout: Duration) -> Result<Option<Rendered>, Error> {
         #[derive(Deserialize)]
         struct Output {
+            #[serde(default)]
             head: Vec<String>,
             body: String,
         }

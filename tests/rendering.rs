@@ -76,6 +76,14 @@ async fn the_bundle_may_leave_a_page_to_the_browser() {
 }
 
 #[laravel::test]
+async fn pages_dont_need_a_head() {
+    let directory = with_bundle("export default () => ({ body: 'Hello' });");
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(&get(&app, "/Dashboard").await, "Hello");
+}
+
+#[laravel::test]
 async fn pages_may_use_web_apis() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
