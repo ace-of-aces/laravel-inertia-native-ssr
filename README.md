@@ -122,8 +122,8 @@ createInertiaApp({
 
 ## What the JavaScript can use
 
-Your components run in V8 with the web APIs of [core-js](https://github.com/zloirock/core-js), such as `URL` and
-`structuredClone`. It's not Node, nor a browser:
+Your components run in V8 with the web APIs of [core-js](https://github.com/zloirock/core-js), such as `URLSearchParams`
+and `structuredClone`, and a native `URL`. It's not Node, nor a browser:
 
 - There's no `fetch`, and there are no Node modules. Load data in your controllers.
 - `setTimeout` doesn't wait: callbacks run in order, as soon as the page has nothing else to do. `setInterval` does

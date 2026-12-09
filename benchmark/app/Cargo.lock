@@ -1665,6 +1665,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "tracing",
+ "url",
  "v8",
 ]
 
