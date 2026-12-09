@@ -5,23 +5,9 @@ pages do the kind of work real ones do.
 
 - [`app/`](app) is the application: Laravel Rust 0.3, Inertia 3, React 19, Tailwind.
 - [`harness/`](harness) runs the benchmarks and writes the reports.
-- [`results/`](results) has a directory per run, with its `report.md` and the `raw.json` that it's made from.
-
-## Latest results
-
-[On an M1 MacBook Pro](results/2026-12-09-10-57-darwin-arm64/report.md), 3 rounds, with throughput varying by 1.3%
-between rounds:
-
-- **Latency**: native renders a page 1.04–1.24× faster than Node when the server is idle, 3.45 ms instead of 4.19 ms
-  for the median page of the mix, as there's no HTTP round trip to Node.
-- **Throughput**, one worker against one Node process: 1.08× on the mix, 1.15–1.18× on the heavier pages, with p99
-  latencies about half of Node's. The catalog page is the exception, at 0.92×.
-- **Throughput**, 4 against 4: 1.16–1.18× on most pages, but only 1.05× on the mix, which is within noise, and 0.84× on
-  the light settings page.
-- **CPU** per request is about 7% lower (4.01 ms against 4.31 ms, app and Node together).
-- **Memory** at the end of a run is 35–40% of Node's (228 MB against 585 MB with one worker, 839 MB against 2.4 GB
-  with four). Peaks are high for both, as V8 lets its heap grow under load before collecting it: with one worker,
-  native's is higher than Node's (1.1 GB against 0.9 GB), with four, it's about half (3.5 GB against 6.6 GB).
+- [`results/`](results) has a directory per run, with its `report.md`, a `summary.svg` of its headline numbers, and the
+  `raw.json` that both are made from.
+- [`summary.svg`](summary.svg) is the chart for the repository's README.
 
 ## The application
 
@@ -103,6 +89,11 @@ node benchmark/harness/bench.mjs --quick
 | `--out`         | `results/<…>`  | Where to put the results.                                 |
 
 To make a report again, such as after changing `report.mjs`: `node benchmark/harness/report.mjs <run>/raw.json`.
+
+To make a run's chart the README's, or draw it again after changing `chart.mjs`:
+`node benchmark/harness/chart.mjs <run>/raw.json`. It writes `benchmark/summary.svg`, or the path you give it after
+`raw.json`. The chart compares the `mixed` scenario: the response time of one request at a time, the throughput with one
+and with several workers, and the memory with several. It adapts to light and dark mode.
 
 ### Keeping the noise down
 

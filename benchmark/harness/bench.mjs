@@ -12,6 +12,7 @@ import os from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
+import { renderChart } from './chart.mjs';
 import { renderReport } from './report.mjs';
 
 const run = promisify(execFile);
@@ -225,6 +226,7 @@ async function main() {
 
     const report = renderReport(raw);
     writeFileSync(join(outDir, 'report.md'), report);
+    writeFileSync(join(outDir, 'summary.svg'), renderChart(raw, { reportPath: relative(resolve(ROOT, '..'), join(outDir, 'report.md')) }));
     log(`Done. Report: ${relative(process.cwd(), join(outDir, 'report.md'))}`);
     console.log(`\n${report}`);
 }

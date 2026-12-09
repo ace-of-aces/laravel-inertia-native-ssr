@@ -7,6 +7,8 @@ Server-side rendering for your [Inertia](https://inertiajs.com) pages inside you
 [Laravel Rust](https://github.com/laravel/rust-framework) application, without a separate Node process. The
 application runs your SSR bundle in [V8](https://v8.dev) itself. Works with React, Svelte and Vue.
 
+[![Native SSR against Inertia's Node SSR server: faster responses, more throughput, less memory](https://raw.githubusercontent.com/ace-of-aces/laravel-inertia-native-ssr/main/benchmark/summary.svg)](https://github.com/ace-of-aces/laravel-inertia-native-ssr/tree/main/benchmark)
+
 ## Installation
 
 Laravel Rust 0.2 or 0.3 is required, and Inertia's Vite plugin, which the starter kits come with.
