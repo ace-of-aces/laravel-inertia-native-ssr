@@ -1,0 +1,7 @@
+# Its own workspace, apart from the crate's in the repository's root.
+overrides:
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+
+allowBuilds:
+  esbuild: true
+  fsevents: false

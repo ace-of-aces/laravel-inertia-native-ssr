@@ -1,0 +1,12 @@
+/app/target
+/app/node_modules
+/app/bootstrap
+/app/public/build
+/app/public/hot
+/app/storage/framework
+/app/storage/logs
+/app/.env
+# Each run keeps its HTML and server logs for inspection, but only `raw.json` and `report.md` are worth committing.
+/results/*/html
+/results/*/logs
+/app/.cargo/config.local.toml

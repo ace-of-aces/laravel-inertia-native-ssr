@@ -1,0 +1,39 @@
+{
+    "name": "bench-app",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vp build",
+        "build:ssr:native": "SSR_TARGET=native vp build --ssr",
+        "build:ssr:node": "SSR_TARGET=node vp build --ssr",
+        "build:ssr:node-cluster": "SSR_TARGET=node-cluster vp build --ssr",
+        "build:all": "pnpm run build && pnpm run build:ssr:native && pnpm run build:ssr:node && pnpm run build:ssr:node-cluster",
+        "types:check": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@inertiajs/react": "^3.8.0",
+        "@inertiajs/vite": "^3.8.0",
+        "@tailwindcss/vite": "^4.3.3",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "@vitejs/plugin-react": "^6.1.1",
+        "clsx": "^2.1.1",
+        "highlight.js": "^11.12.0",
+        "lucide-react": "^1.89.0",
+        "marked": "^18.4.1",
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+        "tailwindcss": "^4.3.3",
+        "typescript": "^5.9.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+    },
+    "devDependencies": {
+        "@types/node": "^22.13.5",
+        "laravel-vite-plugin": "^3.2.0",
+        "vite-plus": "1.8.0"
+    },
+    "engines": {
+        "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+    },
+    "packageManager": "pnpm@11.1.2"
+}
