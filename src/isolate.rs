@@ -9,7 +9,6 @@ use std::path::Path;
 use std::time::Duration;
 
 use inertia::ssr::Rendered;
-use serde::Deserialize;
 
 use crate::error::{Error, Interruption};
 use engine::{Engine, Interrupt};
@@ -61,28 +60,16 @@ impl Isolate {
 
     /// Render a page object, as JSON. The bundle may return `None`, to leave the page to the browser.
     pub fn render(&mut self, page: &str, timeout: Duration) -> Result<Option<Rendered>, Error> {
-        #[derive(Deserialize)]
-        struct Output {
-            #[serde(default)]
-            head: Vec<String>,
-            body: String,
-        }
-
         let _watchdog = self.engine.watch(timeout, Interruption::TimedOut);
 
-        let output = {
-            v8::scope_with_context!(let scope, &mut self.engine.isolate, &self.context);
-            v8::tc_scope!(let scope, scope);
+        v8::scope_with_context!(let scope, &mut self.engine.isolate, &self.context);
+        v8::tc_scope!(let scope, scope);
 
-            let Some(output) = self.script.render(scope, page) else {
-                return Err(error(scope, &self.engine.interrupt));
-            };
-
-            output
+        let Some(rendered) = self.script.render(scope, page) else {
+            return Err(error(scope, &self.engine.interrupt));
         };
-        let output: Option<Output> = serde_json::from_str(&output)?;
 
-        Ok(output.map(|Output { head, body }| Rendered { head, body }))
+        rendered
     }
 
     /// Whether the isolate was interrupted, and shouldn't render any more pages.

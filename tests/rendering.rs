@@ -92,6 +92,16 @@ async fn pages_dont_need_a_head() {
 }
 
 #[laravel::test]
+async fn pages_need_a_body() {
+    let directory = with_bundle("export default () => ({ head: ['<title>Hello</title>'] });");
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered_in_browser(&get(&app, "/Dashboard").await);
+
+    assert_reported("the SSR bundle rendered something other than a page: its `body` isn't a string");
+}
+
+#[laravel::test]
 async fn pages_may_use_web_apis() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
