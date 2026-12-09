@@ -1,6 +1,6 @@
 use inertia::ssr::Rendered;
 
-use super::{Scope, console};
+use super::{Scope, console, url};
 use crate::error::Error;
 
 /// The web APIs that V8 doesn't have, and the functions to render pages with. It's built from `runtime/src`.
@@ -28,6 +28,7 @@ pub struct Script {
 
 impl Script {
     pub fn load(scope: &mut Scope<'_, '_, '_, '_>, name: &str, bundle: &str) -> Option<Self> {
+        url::install(scope)?;
         let runtime = compile(scope, "runtime.js", RUNTIME)?;
         evaluate(scope, runtime)?;
         let render = export(scope, runtime, "render")?;
