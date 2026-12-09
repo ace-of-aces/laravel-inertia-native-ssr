@@ -1,4 +1,7 @@
+use inertia::ssr::Rendered;
+
 use super::{Scope, console};
+use crate::error::Error;
 
 /// The web APIs that V8 doesn't have, and the functions to render pages with. It's built from `runtime/src`.
 const RUNTIME: &str = include_str!("../../runtime/dist/runtime.js");
@@ -45,8 +48,8 @@ impl Script {
         })
     }
 
-    /// Render a page object, from JSON to JSON.
-    pub fn render(&self, scope: &mut Scope<'_, '_, '_, '_>, page: &str) -> Option<String> {
+    /// Render a page object, as JSON. The page is `None` when the bundle leaves it to the browser.
+    pub fn render(&self, scope: &mut Scope<'_, '_, '_, '_>, page: &str) -> Option<Result<Option<Rendered>, Error>> {
         let [render_page, render, run_timer] =
             [&self.render_page, &self.render, &self.run_timer].map(|function| v8::Local::new(scope, function));
 
@@ -55,8 +58,66 @@ impl Script {
         let promise = render.call(scope, this, &[render_page.into(), page.into()])?;
         let output = settle(scope, promise.cast(), run_timer)?;
 
-        Some(output.to_rust_string_lossy(scope))
+        read_page(scope, output)
     }
+}
+
+/// Read the page that the bundle rendered: `None` when it's left to the browser. Reading it straight from V8 is much
+/// faster than through JSON, which would escape all of its HTML just to unescape it again.
+fn read_page<'s>(
+    scope: &mut Scope<'s, '_, '_, '_>,
+    output: v8::Local<'s, v8::Value>,
+) -> Option<Result<Option<Rendered>, Error>> {
+    if output.is_null_or_undefined() {
+        return Some(Ok(None));
+    }
+
+    let Ok(output) = output.try_cast::<v8::Object>() else {
+        return Some(Err(invalid_page("it isn't an object")));
+    };
+
+    let Ok(body) = property(scope, output, "body")?.try_cast::<v8::String>() else {
+        return Some(Err(invalid_page("its `body` isn't a string")));
+    };
+
+    let head = property(scope, output, "head")?;
+    let head = if head.is_undefined() {
+        Vec::new()
+    } else {
+        let Ok(head) = head.try_cast::<v8::Array>() else {
+            return Some(Err(invalid_page("its `head` isn't an array")));
+        };
+        let mut tags = Vec::with_capacity(head.length() as usize);
+
+        for index in 0..head.length() {
+            let Ok(tag) = head.get_index(scope, index)?.try_cast::<v8::String>() else {
+                return Some(Err(invalid_page("its `head` has something other than strings")));
+            };
+
+            tags.push(tag.to_rust_string_lossy(scope));
+        }
+
+        tags
+    };
+
+    Some(Ok(Some(Rendered {
+        head,
+        body: body.to_rust_string_lossy(scope),
+    })))
+}
+
+fn property<'s>(
+    scope: &mut Scope<'s, '_, '_, '_>,
+    object: v8::Local<'s, v8::Object>,
+    name: &str,
+) -> Option<v8::Local<'s, v8::Value>> {
+    let key = v8::String::new(scope, name)?;
+
+    object.get(scope, key.into())
+}
+
+fn invalid_page(reason: &str) -> Error {
+    Error::InvalidPage(serde::de::Error::custom(reason))
 }
 
 fn compile<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str, source: &str) -> Option<v8::Local<'s, v8::Module>> {
