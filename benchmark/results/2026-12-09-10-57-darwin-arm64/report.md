@@ -32,13 +32,13 @@ Requests per second with 16 connections; the small numbers are the range across 
 
 | Page | Node req/s | Native req/s | Native / Node | Node p99 | Native p99 | No SSR req/s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| dashboard | 657 <sub>654–660</sub> | 717 <sub>707–718</sub> | **1.09×** | 44.32 ms | 35.28 ms | 4,305 |
-| catalog | 353 <sub>344–357</sub> | 324 <sub>324–327</sub> | **0.92×** | 86.61 ms | 59.68 ms | 2,907 |
-| product | 404 <sub>391–409</sub> | 468 <sub>463–474</sub> | **1.16×** | 75.69 ms | 40.38 ms | 5,387 |
-| article | 332 <sub>323–332</sub> | 393 <sub>390–399</sub> | **1.18×** | 95.07 ms | 46.79 ms | 8,780 |
-| report | 343 <sub>343–344</sub> | 393 <sub>388–398</sub> | **1.15×** | 83.40 ms | 43.76 ms | 1,321 |
-| settings | 796 <sub>793–797</sub> | 845 <sub>796–849</sub> | **1.06×** ~ | 79.95 ms | 112.30 ms | 36,290 |
-| mixed | 402 <sub>397–407</sub> | 435 <sub>435–436</sub> | **1.08×** | 80.33 ms | 53.92 ms | 3,622 |
+| dashboard | 657 <sub>(654–660)</sub> | 717 <sub>(707–718)</sub> | **1.09×** | 44.32 ms | 35.28 ms | 4,305 |
+| catalog | 353 <sub>(344–357)</sub> | 324 <sub>(324–327)</sub> | **0.92×** | 86.61 ms | 59.68 ms | 2,907 |
+| product | 404 <sub>(391–409)</sub> | 468 <sub>(463–474)</sub> | **1.16×** | 75.69 ms | 40.38 ms | 5,387 |
+| article | 332 <sub>(323–332)</sub> | 393 <sub>(390–399)</sub> | **1.18×** | 95.07 ms | 46.79 ms | 8,780 |
+| report | 343 <sub>(343–344)</sub> | 393 <sub>(388–398)</sub> | **1.15×** | 83.40 ms | 43.76 ms | 1,321 |
+| settings | 796 <sub>(793–797)</sub> | 845 <sub>(796–849)</sub> | **1.06×** ~ | 79.95 ms | 112.30 ms | 36,290 |
+| mixed | 402 <sub>(397–407)</sub> | 435 <sub>(435–436)</sub> | **1.08×** | 80.33 ms | 53.92 ms | 3,622 |
 
 ## Throughput under load (c=16), 4 workers each
 
@@ -46,13 +46,13 @@ Requests per second with 16 connections; the small numbers are the range across 
 
 | Page | Node ×4 req/s | Native ×4 req/s | Native / Node | Node ×4 p99 | Native ×4 p99 | No SSR req/s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| dashboard | 1,403 <sub>1,366–1,416</sub> | 1,622 <sub>1,419–1,630</sub> | **1.16×** | 27.71 ms | 19.34 ms | 4,305 |
-| catalog | 877 <sub>806–880</sub> | 889 <sub>825–890</sub> | **1.01×** ~ | 40.15 ms | 28.25 ms | 2,907 |
-| product | 1,059 <sub>1,048–1,069</sub> | 1,252 <sub>1,205–1,291</sub> | **1.18×** | 32.01 ms | 20.96 ms | 5,387 |
-| article | 1,027 <sub>957–1,029</sub> | 1,196 <sub>1,193–1,240</sub> | **1.17×** | 33.84 ms | 19.09 ms | 8,780 |
-| report | 662 <sub>641–662</sub> | 774 <sub>710–775</sub> | **1.17×** | 54.83 ms | 39.33 ms | 1,321 |
-| settings | 2,050 <sub>1,996–2,141</sub> | 1,721 <sub>1,444–1,805</sub> | **0.84×** | 528.50 ms | 183.26 ms | 36,290 |
-| mixed | 993 <sub>978–995</sub> | 1,044 <sub>979–1,104</sub> | **1.05×** ~ | 44.65 ms | 91.53 ms | 3,622 |
+| dashboard | 1,403 <sub>(1,366–1,416)</sub> | 1,622 <sub>(1,419–1,630)</sub> | **1.16×** | 27.71 ms | 19.34 ms | 4,305 |
+| catalog | 877 <sub>(806–880)</sub> | 889 <sub>(825–890)</sub> | **1.01×** ~ | 40.15 ms | 28.25 ms | 2,907 |
+| product | 1,059 <sub>(1,048–1,069)</sub> | 1,252 <sub>(1,205–1,291)</sub> | **1.18×** | 32.01 ms | 20.96 ms | 5,387 |
+| article | 1,027 <sub>(957–1,029)</sub> | 1,196 <sub>(1,193–1,240)</sub> | **1.17×** | 33.84 ms | 19.09 ms | 8,780 |
+| report | 662 <sub>(641–662)</sub> | 774 <sub>(710–775)</sub> | **1.17×** | 54.83 ms | 39.33 ms | 1,321 |
+| settings | 2,050 <sub>(1,996–2,141)</sub> | 1,721 <sub>(1,444–1,805)</sub> | **0.84×** | 528.50 ms | 183.26 ms | 36,290 |
+| mixed | 993 <sub>(978–995)</sub> | 1,044 <sub>(979–1,104)</sub> | **1.05×** ~ | 44.65 ms | 91.53 ms | 3,622 |
 
 ## CPU and memory (mixed, c=16)
 

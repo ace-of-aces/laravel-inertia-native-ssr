@@ -99,7 +99,7 @@ export function renderReport(raw) {
         return `**${ratio.toFixed(2)}×**${noisy}`;
     };
 
-    const range = (s) => (s.rounds > 1 ? ` <sub>${int(s.rpsMin)}–${int(s.rpsMax)}</sub>` : '');
+    const range = (s) => (s.rounds > 1 ? ` <sub>(${int(s.rpsMin)}–${int(s.rpsMax)})</sub>` : '');
 
     push(
         `# Benchmark: Node SSR vs. native SSR`,
