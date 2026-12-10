@@ -1,6 +1,5 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::path::PathBuf;
-use std::sync::{Mutex, PoisonError, mpsc};
 use std::time::{Duration, Instant, SystemTime};
 use std::{fs, mem};
 
@@ -11,7 +10,7 @@ use laravel::time::ExactDuration;
 use tokio::runtime::Handle;
 use tracing::Instrument;
 
-use super::Job;
+use super::{Job, Queue};
 use crate::NativeSsrConfig;
 use crate::error::Error;
 use crate::isolate::Isolate;
@@ -67,14 +66,14 @@ impl Worker {
     }
 
     /// Render the pages in the queue until it closes.
-    pub fn run(mut self, queue: &Mutex<mpsc::Receiver<Job>>) {
+    pub fn run(mut self, queue: &Queue, id: usize) {
         while let Some(Job {
             page,
             reply,
             runtime,
             context,
             span,
-        }) = next(queue)
+        }) = queue.pop(id)
         {
             // The visitor left, or has waited for too long...
             if reply.is_closed() {
@@ -160,8 +159,4 @@ impl Worker {
 
         mem::replace(&mut self.modified, modified) != modified
     }
-}
-
-fn next(queue: &Mutex<mpsc::Receiver<Job>>) -> Option<Job> {
-    queue.lock().unwrap_or_else(PoisonError::into_inner).recv().ok()
 }
