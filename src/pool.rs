@@ -2,8 +2,8 @@
 
 mod worker;
 
-use std::sync::mpsc::{self, TrySendError};
-use std::sync::{Arc, Mutex};
+use std::collections::VecDeque;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::{io, thread};
 
 use inertia::ssr::Rendered;
@@ -24,8 +24,24 @@ const QUEUE_SIZE: usize = 16;
 
 /// The workers, which take the pages to render from a queue. They end with the pool.
 pub struct Pool {
-    jobs: mpsc::SyncSender<Job>,
+    queue: Arc<Queue>,
     timeout: ExactDuration,
+}
+
+/// The pages that wait for a worker. The worker that waits since last takes the next one: it rendered a page just
+/// before, so its isolate is the warmest, and the others' don't have to be loaded until the pages need them.
+struct Queue {
+    state: Mutex<QueueState>,
+    /// What each worker waits on.
+    wake: Box<[Condvar]>,
+    capacity: usize,
+}
+
+struct QueueState {
+    jobs: VecDeque<Job>,
+    /// The workers that wait, the one that waits since last on top.
+    idle: Vec<usize>,
+    closed: bool,
 }
 
 /// A page to render.
@@ -42,19 +58,28 @@ impl Pool {
     pub fn start(config: &Config) -> io::Result<Self> {
         let NativeSsrConfig { workers, timeout, .. } = *config.section();
         let options = worker::Options::new(config);
-        let (jobs, queue) = mpsc::sync_channel(workers.get().saturating_mul(QUEUE_SIZE));
-        let queue = Arc::new(Mutex::new(queue));
+        let queue = Arc::new(Queue {
+            state: Mutex::new(QueueState {
+                jobs: VecDeque::new(),
+                idle: Vec::with_capacity(workers.get()),
+                closed: false,
+            }),
+            wake: (0..workers.get()).map(|_| Condvar::new()).collect(),
+            capacity: workers.get().saturating_mul(QUEUE_SIZE),
+        });
+        let pool = Self { queue, timeout };
 
-        for _ in 0..workers.get() {
+        for id in 0..workers.get() {
             let options = options.clone();
-            let queue = Arc::clone(&queue);
+            let queue = Arc::clone(&pool.queue);
 
+            // When this fails, dropping the pool ends the workers that were started...
             thread::Builder::new()
                 .name("inertia-ssr".to_owned())
-                .spawn(move || Worker::new(options).run(&queue))?;
+                .spawn(move || Worker::new(options).run(&queue, id))?;
         }
 
-        Ok(Self { jobs, timeout })
+        Ok(pool)
     }
 
     /// Render a page object, as JSON. It's `None` when the page is to be rendered in the browser.
@@ -69,14 +94,74 @@ impl Pool {
             span: Span::current(),
         };
 
-        // Without any workers left, this drops the job, and `reply` with it...
-        if let Err(TrySendError::Full(_)) = self.jobs.try_send(job) {
-            return Err(Error::Busy);
-        }
+        self.queue.push(job)?;
 
         match time::timeout(*self.timeout, rendered).await {
             Ok(result) => result.unwrap_or(Err(Error::Panicked)),
             Err(_) => Err(Interruption::TimedOut.into()),
         }
+    }
+}
+
+impl Drop for Pool {
+    fn drop(&mut self) {
+        self.queue.close();
+    }
+}
+
+impl Queue {
+    fn push(&self, job: Job) -> Result<(), Error> {
+        let idle = {
+            let mut state = self.lock();
+
+            if state.jobs.len() >= self.capacity {
+                return Err(Error::Busy);
+            }
+
+            state.jobs.push_back(job);
+            state.idle.pop()
+        };
+
+        // Once unlocked, so that the worker doesn't wake up only to wait for the lock...
+        if let Some(worker) = idle {
+            self.wake[worker].notify_one();
+        }
+
+        Ok(())
+    }
+
+    /// The next page for a worker to render, once there's one. It's `None` when the pool has ended, and no pages are
+    /// left.
+    fn pop(&self, worker: usize) -> Option<Job> {
+        let mut state = self.lock();
+
+        loop {
+            if let Some(job) = state.jobs.pop_front() {
+                return Some(job);
+            }
+
+            if state.closed {
+                return None;
+            }
+
+            // It's still there when it woke up for no reason...
+            if !state.idle.contains(&worker) {
+                state.idle.push(worker);
+            }
+
+            state = self.wake[worker].wait(state).unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
+    fn close(&self) {
+        self.lock().closed = true;
+
+        for wake in &self.wake {
+            wake.notify_one();
+        }
+    }
+
+    fn lock(&self) -> MutexGuard<'_, QueueState> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
