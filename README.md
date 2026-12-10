@@ -1,5 +1,7 @@
 # In-Process Inertia SSR for Laravel Rust
 
+[![Crates.io](https://img.shields.io/crates/v/laravel-inertia-native-ssr.svg)](https://crates.io/crates/laravel-inertia-native-ssr)
+
 > [!WARNING]
 > This package is experimental and not meant for production use yet.
 
