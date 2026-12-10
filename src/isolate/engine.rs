@@ -11,11 +11,22 @@ use crate::error::Interruption;
 /// process if the one it's at doesn't fit, so this is more than any of them can take.
 const HEADROOM: usize = 4 * 1024 * 1024 * 1024;
 
+/// How much the global handles may grow between two renders before V8 is told to collect garbage. These mostly hold
+/// native objects, such as `Intl`'s formatters, whose memory V8 doesn't see. It would leave them to pile up until a full
+/// GC comes by for other reasons, by when they can take gigabytes, and freeing them stalls a page for hundreds of
+/// milliseconds.
+const HANDLE_GROWTH: usize = 256 * 1024;
+
+/// V8's platform, which runs its background work, and keeps the tasks for each isolate's thread.
+static PLATFORM: OnceLock<v8::SharedRef<v8::Platform>> = OnceLock::new();
+
 /// A V8 isolate that stops when it runs out of memory, where V8 would abort the whole process.
 pub struct Engine {
     pub isolate: v8::OwnedIsolate,
     // Dropped after the isolate, which refers to it...
     pub interrupt: Arc<Interrupt>,
+    /// The size of the global handles after the last time V8 was told to collect garbage, or less since.
+    handles: usize,
 }
 
 impl Engine {
@@ -31,7 +42,34 @@ impl Engine {
 
         isolate.add_near_heap_limit_callback(stop_near_heap_limit, Arc::as_ptr(&interrupt).cast_mut().cast());
 
-        Self { isolate, interrupt }
+        Self {
+            isolate,
+            interrupt,
+            handles: 0,
+        }
+    }
+
+    /// Run the tasks that V8 left for the isolate's thread, such as finalizing the garbage it collected, and let it
+    /// collect garbage when it wouldn't on its own. Otherwise, both happen during the next render, which waits for them.
+    pub fn housekeep(&mut self) {
+        if let Some(platform) = PLATFORM.get() {
+            while v8::Platform::pump_message_loop(platform, &self.isolate, false) {
+                if self.interrupt.reason().is_some() {
+                    return;
+                }
+            }
+        }
+
+        let handles = self.isolate.get_heap_statistics().used_global_handles_size();
+
+        if handles > self.handles.saturating_add(HANDLE_GROWTH) {
+            self.isolate
+                .memory_pressure_notification(v8::MemoryPressureLevel::Moderate);
+        }
+
+        if handles > self.handles.saturating_add(HANDLE_GROWTH) || handles < self.handles {
+            self.handles = handles;
+        }
     }
 
     /// Interrupt the JavaScript if it takes too long, until the watchdog is dropped.
@@ -80,9 +118,14 @@ fn initialize_v8() {
             tracing::error!(code, "V8 can't read its locale data");
         }
 
+        // As the isolates' tasks run between renders, incremental marking would take its steps there, as tasks, and
+        // start about three times as many full GCs. Without them, it steps along as the JavaScript allocates...
+        v8::V8::set_flags_from_string("--no-incremental-marking-task");
+
         // V8's default platform crashes on Linux CPUs with memory protection keys when a thread uses V8 that wasn't
         // started by the one that initialized it. That's the first worker, which doesn't start the others...
-        v8::V8::initialize_platform(v8::new_unprotected_default_platform(0, false).make_shared());
+        let platform = PLATFORM.get_or_init(|| v8::new_unprotected_default_platform(0, false).make_shared());
+        v8::V8::initialize_platform(platform.clone());
         v8::V8::initialize();
     });
 }
