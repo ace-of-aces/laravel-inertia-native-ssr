@@ -1,6 +1,6 @@
 [package]
 name = "laravel-inertia-native-ssr"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.99"
 description = "Inertia server-side rendering for Laravel for Rust, inside your application instead of a Node process."

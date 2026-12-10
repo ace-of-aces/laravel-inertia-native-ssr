@@ -1655,7 +1655,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-inertia-native-ssr"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "deno_core_icudata",
  "inertia-laravel-rust",
