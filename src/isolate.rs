@@ -73,6 +73,13 @@ impl Isolate {
         rendered
     }
 
+    /// Do what V8 left for later, in between renders. Whatever JavaScript that runs may take as long as a page.
+    pub fn housekeep(&mut self, timeout: Duration) {
+        let _watchdog = self.engine.watch(timeout, Interruption::TimedOut);
+
+        self.engine.housekeep();
+    }
+
     /// Whether the isolate was interrupted, and shouldn't render any more pages.
     pub fn is_interrupted(&self) -> bool {
         self.engine.interrupt.reason().is_some()

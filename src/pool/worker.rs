@@ -8,6 +8,7 @@ use inertia::ssr::Rendered;
 use laravel::ErrorContext;
 use laravel::config::Config;
 use laravel::time::ExactDuration;
+use tokio::runtime::Handle;
 use tracing::Instrument;
 
 use super::Job;
@@ -84,6 +85,25 @@ impl Worker {
             let result = panic::catch_unwind(AssertUnwindSafe(|| runtime.block_on(render)));
 
             let _ = reply.send(result.unwrap_or(Err(Error::Panicked)));
+
+            self.housekeep(&runtime);
+        }
+    }
+
+    /// Let V8 catch up, now that no page waits for it.
+    fn housekeep(&mut self, runtime: &Handle) {
+        let Some(isolate) = &mut self.isolate else {
+            return;
+        };
+
+        // For the watchdog...
+        let _runtime = runtime.enter();
+        isolate.housekeep(*self.options.timeout);
+
+        // Such as by a `FinalizationRegistry` that never ends...
+        if isolate.is_interrupted() {
+            tracing::warn!("an SSR worker took too long to clean up after a page, and loads the bundle again");
+            self.isolate = None;
         }
     }
 
