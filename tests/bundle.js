@@ -45,6 +45,19 @@ const pages = {
         ].join(' | ');
     },
 
+    Intl: () => {
+        const format = (options) => new Intl.NumberFormat('de-DE', options);
+        class Euros extends Intl.NumberFormat {}
+
+        return [
+            format({ maximumFractionDigits: 1 }) === format({ maximumFractionDigits: 1 }),
+            format({ maximumFractionDigits: 1 }).format(1234.56),
+            format({ maximumFractionDigits: 0 }).format(1234.56),
+            new Euros('de-DE', { style: 'currency', currency: 'EUR' }) instanceof Euros,
+            new Intl.NumberFormat(new Intl.Locale('en-US')).format(1234.5),
+        ].join(' | ');
+    },
+
     Message: () =>
         new Promise((resolve) => {
             const { port1, port2 } = new MessageChannel();

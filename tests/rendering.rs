@@ -115,6 +115,14 @@ async fn pages_may_use_web_apis() {
 }
 
 #[laravel::test]
+async fn pages_share_intl_formatters() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(&get(&app, "/Intl").await, "true | 1.234,6 | 1.235 | true | 1,234.5");
+}
+
+#[laravel::test]
 async fn pages_dont_wait_for_timers() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
