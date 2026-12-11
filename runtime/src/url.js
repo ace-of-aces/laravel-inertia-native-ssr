@@ -1,8 +1,9 @@
 // The web's `URL`, over the `url` crate's parser: core-js's takes about 12 µs to parse a URL, and Inertia parses one for
 // each of a page's links. `URLSearchParams` stays core-js's, and `searchParams` keeps the URL up to date.
 
-const native = globalThis.__nativeUrl;
-delete globalThis.__nativeUrl;
+import { native as natives } from './native.js';
+
+const native = natives.url;
 
 const SearchParams = globalThis.URLSearchParams;
 const replace = Symbol('replace');

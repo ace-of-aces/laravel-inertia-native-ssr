@@ -2,7 +2,8 @@
 //! a page's links. `runtime/src/url.js` wraps these functions in the web's `URL` class.
 
 use url::{Url, quirks};
-use v8::MapFnTo;
+
+use super::native;
 
 /// The parts of a URL, in the order that `runtime/src/url.js` expects them.
 const PARTS: [fn(&Url) -> &str; 9] = [
@@ -17,29 +18,10 @@ const PARTS: [fn(&Url) -> &str; 9] = [
     quirks::hash,
 ];
 
-/// Make the functions available to the runtime, which takes them from `globalThis` before the bundle runs.
-pub fn install(scope: &mut v8::PinScope<'_, '_>) -> Option<()> {
-    let global = scope.get_current_context().global(scope);
-    let functions = v8::Object::new(scope);
-
-    add(scope, functions, "parse", parse)?;
-    add(scope, functions, "set", set)?;
-
-    let key = v8::String::new(scope, "__nativeUrl")?;
-
-    global.set(scope, key.into(), functions.into()).map(drop)
-}
-
-fn add(
-    scope: &mut v8::PinScope<'_, '_>,
-    object: v8::Local<v8::Object>,
-    name: &str,
-    callback: impl MapFnTo<v8::FunctionCallback>,
-) -> Option<()> {
-    let key = v8::String::new(scope, name)?;
-    let function = v8::Function::new(scope, callback)?;
-
-    object.set(scope, key.into(), function.into()).map(drop)
+/// Add the functions to the runtime's.
+pub fn install(scope: &mut v8::PinScope<'_, '_>, functions: v8::Local<v8::Object>) -> Option<()> {
+    native::add(scope, functions, "parse", parse)?;
+    native::add(scope, functions, "set", set)
 }
 
 /// `parse(url, base?)`: the parts of the URL, or `null` when it isn't one.

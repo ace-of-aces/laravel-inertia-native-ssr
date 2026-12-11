@@ -1,7 +1,5 @@
 // The web APIs that Inertia and its adapters need and core-js doesn't have, as far as they need them.
 
-import './timers.js';
-
 globalThis.TextEncoder = class TextEncoder {
     encode(text = '') {
         const bytes = encodeURIComponent(String(text).toWellFormed()).match(/%..|./g) ?? [];
@@ -11,25 +9,6 @@ globalThis.TextEncoder = class TextEncoder {
         );
     }
 };
-
-// React sends itself messages to continue later...
-globalThis.MessageChannel = class MessageChannel {
-    port1 = new MessagePort(() => this.port2);
-    port2 = new MessagePort(() => this.port1);
-};
-
-class MessagePort {
-    onmessage = null;
-    #recipient;
-
-    constructor(recipient) {
-        this.#recipient = recipient;
-    }
-
-    postMessage(data) {
-        setTimeout(() => this.#recipient().onmessage?.({ data }));
-    }
-}
 
 // Inertia checks whether data is one of these...
 globalThis.Blob = class Blob {};

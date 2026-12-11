@@ -7,8 +7,9 @@ use std::fs;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-#[laravel::test]
-async fn the_console_writes_to_the_log_of_the_request() {
+/// The lines that the log has after rendering pages of `tests/bundle.js`, by page. The logger is the whole process's, so
+/// there's only one test.
+async fn logs_of(components: &[&str]) -> (String, Vec<Vec<Value>>) {
     let directory = tempfile::tempdir().unwrap();
     fs::create_dir_all(directory.path().join("bootstrap/ssr")).unwrap();
     fs::write(directory.path().join("bootstrap/ssr/app.js"), include_str!("bundle.js")).unwrap();
@@ -17,12 +18,14 @@ async fn the_console_writes_to_the_log_of_the_request() {
         .with_envs([
             ("LOG_CHANNEL", "daily"),
             ("LOG_FORMAT", "json"),
-            ("LOG_LEVEL", "laravel_inertia_native_ssr=info"),
+            ("LOG_LEVEL", "laravel_inertia_native_ssr=debug"),
         ])
         .create();
     let logger = app.init_logging().unwrap();
 
-    app.get("/Console").await.assert_ok();
+    for component in components {
+        app.get(format!("/{component}")).await.assert_ok();
+    }
 
     // Writes what it hasn't yet...
     drop(logger);
@@ -34,6 +37,28 @@ async fn the_console_writes_to_the_log_of_the_request() {
         .unwrap();
     let logs = fs::read_to_string(file.path()).unwrap();
     let lines: Vec<Value> = logs.lines().map(|line| serde_json::from_str(line).unwrap()).collect();
+    let by_page = components
+        .iter()
+        .map(|component| {
+            let path = format!("/{component}");
+
+            lines
+                .iter()
+                .filter(|line| line["request"]["path"] == path.as_str())
+                .cloned()
+                .collect()
+        })
+        .collect();
+
+    (logs, by_page)
+}
+
+#[laravel::test]
+async fn the_console_writes_to_the_log_of_the_request() {
+    let (logs, pages) = logs_of(&["Console", "ConsoleMethods"]).await;
+    let [lines, formatted] = &pages[..] else {
+        unreachable!();
+    };
 
     // Inertia's SSR server doesn't run, so it doesn't say that it does...
     let [info, error] = &lines[..] else {
@@ -41,7 +66,7 @@ async fn the_console_writes_to_the_log_of_the_request() {
     };
 
     assert_eq!(info["level"], "info");
-    assert_eq!(info["message"], r#"Logged {"a":1} undefined"#);
+    assert_eq!(info["message"], "Logged { a: 1 } undefined");
 
     assert_eq!(error["level"], "error");
     assert!(
@@ -52,7 +77,49 @@ async fn the_console_writes_to_the_log_of_the_request() {
     );
 
     for line in lines {
-        assert_eq!(line["request"]["path"], "/Console");
         assert_eq!(line["context"], json!({ "tenant": "acme" }));
     }
+
+    assert_formatted_like_node(&logs, formatted);
+}
+
+fn assert_formatted_like_node(logs: &str, lines: &[Value]) {
+    let messages: Vec<(&str, &str)> = lines
+        .iter()
+        .map(|line| (line["level"].as_str().unwrap(), line["message"].as_str().unwrap()))
+        .collect();
+
+    let [info, group, map, first, second, assertion, null_prototype, table, timer] = &messages[..] else {
+        panic!("{logs}");
+    };
+
+    assert_eq!(*info, ("info", "The cart has 3 items, { total: 9.5 }"));
+    assert_eq!(*group, ("info", "Group"));
+    assert_eq!(*map, ("warning", "  Map(1) { 'key' => [ 1, 'two' ] }"));
+    assert_eq!(*first, ("info", "default: 1"));
+    assert_eq!(*second, ("info", "default: 2"));
+    assert_eq!(*assertion, ("warning", "Assertion failed: Math is broken"));
+    assert_eq!(
+        *null_prototype,
+        (
+            "debug",
+            "[Object: null prototype] { nested: { deeper: { deepest: {} } } }"
+        )
+    );
+    assert_eq!(table.0, "info");
+    assert_eq!(
+        table.1,
+        "┌─────────┬───┬─────┐\n\
+         │ (index) │ a │ b   │\n\
+         ├─────────┼───┼─────┤\n\
+         │ 0       │ 1 │ 'Y' │\n\
+         │ 1       │ 2 │     │\n\
+         └─────────┴───┴─────┘"
+    );
+    assert_eq!(timer.0, "info");
+    assert!(
+        timer.1.starts_with("render: ") && timer.1.ends_with("ms"),
+        "{}",
+        timer.1
+    );
 }

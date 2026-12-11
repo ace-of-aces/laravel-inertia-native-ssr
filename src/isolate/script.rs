@@ -1,14 +1,25 @@
+use std::collections::HashMap;
+
 use inertia::ssr::Rendered;
 
-use super::{Scope, console, url};
+use super::{Scope, native};
 use crate::error::Error;
 
 /// The web APIs that V8 doesn't have, and the functions to render pages with. It's built from `runtime/src`.
 const RUNTIME: &str = include_str!("../../runtime/dist/runtime.js");
 
-/// The Node modules that Inertia's SSR server imports, as far as it uses them when the bundle starts it. It doesn't get
-/// to listen.
-const NODE_MODULES: [(&str, &str); 6] = [
+/// What the modules below import the runtime's exports as.
+const RUNTIME_SPECIFIER: &str = "native-ssr:runtime";
+
+/// The Node modules that the bundle may import: those of Inertia's SSR server, as far as it uses them when the bundle
+/// starts it (it doesn't get to listen), and `AsyncLocalStorage`, which Svelte's async rendering needs.
+const NODE_MODULES: [(&str, &str); 7] = [
+    (
+        "async_hooks",
+        "import { AsyncLocalStorage, AsyncResource } from 'native-ssr:runtime';
+        export { AsyncLocalStorage, AsyncResource };
+        export default { AsyncLocalStorage, AsyncResource };",
+    ),
     ("cluster", "export default {};"),
     ("fs", "export let existsSync, readFileSync;"),
     ("http", "export const createServer = () => ({ listen() {} });"),
@@ -28,19 +39,21 @@ pub struct Script {
 
 impl Script {
     pub fn load(scope: &mut Scope<'_, '_, '_, '_>, name: &str, bundle: &str) -> Option<Self> {
-        url::install(scope)?;
+        native::install(scope)?;
+        scope.set_slot(Modules::default());
+        scope.set_host_import_module_dynamically_callback(import_dynamically);
+
         let runtime = compile(scope, "runtime.js", RUNTIME)?;
         evaluate(scope, runtime)?;
         let render = export(scope, runtime, "render")?;
         let run_timer = export(scope, runtime, "runTimer")?;
+        let runtime = v8::Global::new(scope, runtime);
+        modules(scope).0.insert(RUNTIME_SPECIFIER.to_owned(), runtime);
 
         let bundle = compile(scope, name, bundle)?;
         let evaluated = evaluate(scope, bundle)?;
         settle(scope, evaluated, run_timer)?;
         let render_page = export(scope, bundle, "default")?;
-
-        // Only now, as Inertia's SSR server announces itself while the bundle loads...
-        console::install(scope)?;
 
         Some(Self {
             render_page: v8::Global::new(scope, render_page),
@@ -139,6 +152,41 @@ fn evaluate<'s>(
     Some(module.evaluate(scope)?.cast())
 }
 
+/// The modules that the bundle may import, by specifier, once they've been compiled.
+#[derive(Default)]
+struct Modules(HashMap<String, v8::Global<v8::Module>>);
+
+fn modules<'a>(scope: &'a mut v8::PinScope<'_, '_>) -> &'a mut Modules {
+    scope.get_slot_mut().expect("the isolate has its modules")
+}
+
+/// A module that the bundle may import, by its specifier: the same one each time. Throws for any other.
+fn module<'s>(scope: &mut v8::PinScope<'s, '_>, specifier: &str) -> Option<v8::Local<'s, v8::Module>> {
+    let name = specifier.strip_prefix("node:").unwrap_or(specifier);
+
+    if let Some(module) = modules(scope).0.get(name) {
+        let module = module.clone();
+
+        return Some(v8::Local::new(scope, module));
+    }
+
+    let Some((_, source)) = NODE_MODULES.iter().find(|(module, _)| *module == name) else {
+        return throw(
+            scope,
+            &format!(
+                "the SSR bundle imports `{specifier}`, but it has to be a single file that includes its packages. Of \
+                 Node's modules, it can only import those of Inertia's SSR server, and `node:async_hooks`"
+            ),
+        );
+    };
+
+    let module = compile(scope, specifier, source)?;
+    let global = v8::Global::new(scope, module);
+    modules(scope).0.insert(name.to_owned(), global);
+
+    Some(module)
+}
+
 /// Resolve a module that the bundle imports.
 fn resolve<'s>(
     context: v8::Local<'s, v8::Context>,
@@ -149,15 +197,57 @@ fn resolve<'s>(
     v8::callback_scope!(unsafe scope, context);
 
     let specifier = specifier.to_rust_string_lossy(scope);
-    let name = specifier.strip_prefix("node:").unwrap_or(&specifier);
 
-    match NODE_MODULES.iter().find(|(module, _)| *module == name) {
-        Some((_, source)) => compile(scope, &specifier, source),
-        None => throw(
-            scope,
-            &format!("the SSR bundle imports `{specifier}`, but it has to be a single file that includes its packages"),
-        ),
+    module(scope, &specifier)
+}
+
+/// Import a module with `import()`, which the bundle may do with the same modules as with `import`.
+fn import_dynamically<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    _options: v8::Local<'s, v8::Data>,
+    _resource: v8::Local<'s, v8::Value>,
+    specifier: v8::Local<'s, v8::String>,
+    _attributes: v8::Local<'s, v8::FixedArray>,
+) -> Option<v8::Local<'s, v8::Promise>> {
+    let resolver = v8::PromiseResolver::new(scope)?;
+    let promise = resolver.get_promise(scope);
+    let specifier = specifier.to_rust_string_lossy(scope);
+
+    v8::tc_scope!(let scope, scope);
+
+    match namespace(scope, &specifier) {
+        Some(namespace) => resolver.resolve(scope, namespace)?,
+        None if scope.has_terminated() => return None,
+        None => {
+            let exception = scope.exception().unwrap_or_else(|| v8::undefined(scope).into());
+            resolver.reject(scope, exception)?
+        }
+    };
+
+    Some(promise)
+}
+
+/// A module's namespace, once it has been run.
+fn namespace<'s>(scope: &mut v8::PinScope<'s, '_>, specifier: &str) -> Option<v8::Local<'s, v8::Value>> {
+    let module = module(scope, specifier)?;
+
+    if module.get_status() == v8::ModuleStatus::Uninstantiated {
+        module.instantiate_module(scope, resolve)?;
     }
+
+    // These modules don't wait for anything, so they're done once they've been evaluated...
+    if module.get_status() == v8::ModuleStatus::Instantiated {
+        module.evaluate(scope)?;
+    }
+
+    if module.get_status() == v8::ModuleStatus::Errored {
+        let exception = module.get_exception();
+        scope.throw_exception(exception);
+
+        return None;
+    }
+
+    Some(module.get_module_namespace())
 }
 
 fn export<'s>(
