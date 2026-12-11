@@ -3,7 +3,7 @@ use std::num::NonZeroI32;
 
 use inertia::ssr::Rendered;
 
-use super::{Scope, native};
+use super::{Scope, console, native};
 use crate::error::Error;
 
 /// The web APIs that V8 doesn't have, and the functions to render pages with. It's built from `runtime/src`.
@@ -48,6 +48,9 @@ impl Script {
         evaluate(scope, runtime)?;
         let render = export(scope, runtime, "render")?;
         let run_timer = export(scope, runtime, "runTimer")?;
+        let inspect = export(scope, runtime, "inspect")?;
+        let inspect = v8::Global::new(scope, inspect);
+        scope.set_slot(console::Inspect(inspect));
         let runtime = v8::Global::new(scope, runtime);
         modules(scope)?.0.insert(RUNTIME_SPECIFIER.to_owned(), runtime);
 

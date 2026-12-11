@@ -173,6 +173,17 @@ async fn pages_that_fail_render_in_the_browser() {
 }
 
 #[laravel::test]
+async fn what_pages_throw_is_described_only_so_far() {
+    assert_fails("ThrowingProps", "{ props: { errors: {}, head: [", &[]).await;
+    assert_reported("deeply: { nested: { object: [Object] } }");
+    assert_reported("... 50 more items");
+
+    assert_fails("ThrowingAtLength", "Error: éé", &[]).await;
+    assert_reported("éé... ");
+    assert_reported(" more bytes");
+}
+
+#[laravel::test]
 async fn pages_that_fetch_fail_with_a_hint() {
     assert_fails("Fetching", "ReferenceError: fetch is not defined\n    at ", &[]).await;
     assert_reported(
