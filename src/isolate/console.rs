@@ -22,7 +22,7 @@ fn enabled(scope: &mut v8::PinScope, arguments: v8::FunctionCallbackArguments, m
 /// error.
 fn log(scope: &mut v8::PinScope, arguments: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     let level = arguments.get(0).int32_value(scope).unwrap_or(1);
-    let message = arguments.get(1).to_rust_string_lossy(scope);
+    let message = escape_controls(arguments.get(1).to_rust_string_lossy(scope));
 
     match level {
         0 => tracing::debug!("{message}"),
@@ -30,6 +30,28 @@ fn log(scope: &mut v8::PinScope, arguments: v8::FunctionCallbackArguments, _: v8
         3 => tracing::error!("{message}"),
         _ => tracing::info!("{message}"),
     }
+}
+
+/// The text with control characters escaped, but for line breaks and tabs, as `\u{1b}`. Pages may write what visitors
+/// sent, which could otherwise move the cursor of a terminal that shows the log, or clear it.
+pub fn escape_controls(text: String) -> String {
+    let escaped = |character: char| character.is_control() && character != '\n' && character != '\t';
+
+    if !text.contains(escaped) {
+        return text;
+    }
+
+    let mut escaping = String::with_capacity(text.len() + 16);
+
+    for character in text.chars() {
+        if escaped(character) {
+            escaping.extend(character.escape_unicode());
+        } else {
+            escaping.push(character);
+        }
+    }
+
+    escaping
 }
 
 /// An error's stack, which starts with its message, or any other value as JSON or text.

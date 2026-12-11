@@ -139,6 +139,7 @@ const pages = {
     Console: () => {
         console.log('Logged', { a: 1 }, undefined);
         console.error(new TypeError('Reported'));
+        console.warn('\x1b[2J\x1b[31mRed\x1b[0m\r and\n\tlines');
 
         return 'Done';
     },
