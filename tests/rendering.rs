@@ -112,6 +112,21 @@ async fn pages_may_use_web_apis() {
          bigint | 18446744073709551615",
     );
     assert_rendered(&get(&app, "/Message").await, "Delivered");
+    assert_rendered(
+        &get(&app, "/Requests").await,
+        "POST | multipart/form-data | Ada | hi.txt: Hi | 201 | application/json | true | €",
+    );
+    assert_rendered(&get(&app, "/Crypto").await, "ba7816bf | 16 | true | mark | 1 | true");
+    assert_rendered(&get(&app, "/Crypto").await, "ba7816bf | 16 | true | mark | 1 | true");
+}
+
+#[laravel::test]
+async fn pages_keep_async_local_storage_across_awaits_but_not_renders() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(&get(&app, "/Stores").await, "undefined a b b a undefined");
+    assert_rendered(&get(&app, "/Stores").await, "undefined a b b a undefined");
 }
 
 #[laravel::test]

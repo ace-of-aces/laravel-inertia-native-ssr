@@ -1,7 +1,8 @@
 // What an isolate runs before the SSR bundle: the web APIs that V8 doesn't have. Some come from core-js, such as
 // `structuredClone` and `DOMException`, but it goes first, as it takes a native `structuredClone` from
 // `PerformanceMark`, which would take its own. A few call Rust, through `./native.js`. `./intl.js` shares `Intl`'s
-// formatters between renders. Build it with `pnpm run build:runtime`.
+// formatters between renders. `AsyncLocalStorage` and `AsyncResource` are exported, for `node:async_hooks`, rather
+// than globals, as in Node. Build it with `pnpm run build:runtime`.
 
 import './native.js';
 import './timers.js';
@@ -19,5 +20,6 @@ import './fetch.js';
 import './crypto.js';
 import './performance.js';
 
+export { AsyncLocalStorage, AsyncResource } from './async-context.js';
 export { render } from './render.js';
 export { runTimer } from './timers.js';

@@ -1,6 +1,7 @@
 // An SSR bundle like the one Vite builds: a module that starts Inertia's SSR server and exports a function to render
 // pages with.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer } from 'http';
 import cluster from 'node:cluster';
 import { existsSync, readFileSync } from 'node:fs';
@@ -13,6 +14,8 @@ function wait(duration) {
 }
 
 let visits = 0;
+
+const remembered = new AsyncLocalStorage();
 
 const pages = {
     Dashboard: ({ props }) => `Hello, ${props.name}`,
@@ -56,6 +59,63 @@ const pages = {
             new Euros('de-DE', { style: 'currency', currency: 'EUR' }) instanceof Euros,
             new Intl.NumberFormat(new Intl.Locale('en-US')).format(1234.5),
         ].join(' | ');
+    },
+
+    Requests: async () => {
+        const form = new FormData();
+        form.append('name', 'Ada');
+        form.append('file', new Blob(['Hi'], { type: 'text/plain' }), 'hi.txt');
+
+        const request = new Request('https://example.com/users', { method: 'post', body: form });
+        const parsed = await request.formData();
+        const response = Response.json({ saved: true }, { status: 201 });
+
+        return [
+            request.method,
+            request.headers.get('Content-Type').split(';')[0],
+            parsed.get('name'),
+            `${parsed.get('file').name}: ${await parsed.get('file').text()}`,
+            response.status,
+            response.headers.get('content-type'),
+            (await response.json()).saved,
+            new TextDecoder().decode(new Uint8Array([0xe2, 0x82, 0xac])),
+        ].join(' | ');
+    },
+
+    Crypto: async () => {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('abc'));
+        const random = crypto.getRandomValues(new Uint8Array(16));
+
+        return [
+            Array.from(new Uint8Array(digest).slice(0, 4), (byte) => byte.toString(16)).join(''),
+            random.length,
+            /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(crypto.randomUUID()),
+            performance.mark('rendered').entryType,
+            performance.getEntriesByType('mark').length,
+            performance.now() >= 0,
+        ].join(' | ');
+    },
+
+    Stores: async () => {
+        const { AsyncLocalStorage: Storage } = await import('node:async_hooks');
+        const storage = new Storage();
+        const seen = [String(remembered.getStore())];
+
+        // Stores reach what's awaited and timers, but not other renders...
+        await Promise.all(
+            ['a', 'b'].map((name) =>
+                storage.run(name, async () => {
+                    await null;
+                    seen.push(storage.getStore());
+                    await new Promise((resolve) => setTimeout(resolve, name === 'a' ? 10 : 0));
+                    seen.push(storage.getStore());
+                }),
+            ),
+        );
+        seen.push(String(storage.getStore()));
+        remembered.enterWith('left behind');
+
+        return seen.join(' ');
     },
 
     Message: () =>

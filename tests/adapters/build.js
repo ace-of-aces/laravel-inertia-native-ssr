@@ -19,12 +19,20 @@ const nativeSsr = {
     }),
 };
 
-for (const [name, adapter] of Object.entries({ react, svelte, vue })) {
+const adapters = {
+    react: react(),
+    svelte: svelte(),
+    // Svelte's async rendering, which needs `AsyncLocalStorage`...
+    'svelte-async': svelte({ compilerOptions: { experimental: { async: true } } }),
+    vue: vue(),
+};
+
+for (const [name, adapter] of Object.entries(adapters)) {
     await build({
         root: `${import.meta.dirname}/${name}`,
         configFile: false,
         logLevel: 'warn',
-        plugins: [inertia(), adapter(), nativeSsr],
+        plugins: [inertia(), adapter, nativeSsr],
         build: { ssr: true, outDir: `../dist/${name}`, emptyOutDir: true },
     });
 }
