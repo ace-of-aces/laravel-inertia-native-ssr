@@ -10,7 +10,13 @@ export default defineConfig({
         target: 'esnext',
         rolldownOptions: {
             output: {
-                minify: true,
+                // Classes keep their names, for V8's messages, but `./idl.js` names the web's interfaces anyway, as
+                // bundling renames those that clash with globals...
+                minify: {
+                    compress: { keepNames: { function: false, class: true } },
+                    mangle: { keepNames: { function: false, class: true } },
+                    codegen: true,
+                },
                 postBanner: `/*!
 This file includes core-js:
 

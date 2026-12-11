@@ -1,7 +1,7 @@
 // `FormData`, without forms to take entries from. `./fetch.js` encodes it as `multipart/form-data`, and parses it.
 
 import { Blob, File } from './blob.js';
-import { defineGlobal, required, tag, usvString } from './idl.js';
+import { defineGlobal, pairIterable, required, tag, usvString } from './idl.js';
 
 export class FormData {
     #entries = [];
@@ -62,40 +62,8 @@ export class FormData {
         }
     }
 
-    forEach(callback, thisArg = undefined) {
-        required(arguments.length, 1, 'forEach');
-
-        if (typeof callback !== 'function') {
-            throw new TypeError("forEach()'s callback has to be a function.");
-        }
-
-        for (let index = 0; index < this.#entries.length; index++) {
-            const [name, value] = this.#entries[index];
-            callback.call(thisArg, value, name, this);
-        }
-    }
-
-    *entries() {
-        // Each step looks at the entries as they are then, as Web IDL's iterators do...
-        for (let index = 0; index < this.#entries.length; index++) {
-            yield [...this.#entries[index]];
-        }
-    }
-
-    *keys() {
-        for (const [name] of this.entries()) {
-            yield name;
-        }
-    }
-
-    *values() {
-        for (const [, value] of this.entries()) {
-            yield value;
-        }
-    }
-
-    [Symbol.iterator]() {
-        return this.entries();
+    static {
+        pairIterable(FormData, (formData) => formData.#entries);
     }
 }
 
