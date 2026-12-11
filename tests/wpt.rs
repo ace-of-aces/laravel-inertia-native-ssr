@@ -162,12 +162,12 @@ async fn run(path: &str) -> Result<Outcome, String> {
 
     let harness = fs::read_to_string(Path::new(ROOT).join("resources/testharness.js")).unwrap();
 
-    // The tests run when the page renders, rather than when the bundle loads, as rendering clears the timers that
-    // loading left...
-    let bundle = format!(
-        r#"export default () => new Promise((resolve) => {{
-{harness}
-add_completion_callback((tests, harness) => resolve({{
+    // The tests are classic scripts, which aren't strict as a module is, so they run in an indirect `eval()`. They run
+    // when the page renders, rather than when the bundle loads, as rendering clears the timers that loading left. They
+    // have a `location`, as they would in a browser, for their relative URLs...
+    let script = format!(
+        r#"{harness}
+add_completion_callback((tests, harness) => globalThis.wptDone({{
     body: JSON.stringify({{
         harness: {{ status: harness.status, message: harness.message }},
         tests: tests.map(({{ name, status, message }}) => ({{ name, status, message }})),
@@ -175,8 +175,16 @@ add_completion_callback((tests, harness) => resolve({{
 }}));
 {scripts}
 {source}
-}});
 "#
+    );
+    let bundle = format!(
+        r#"export default () => new Promise((resolve) => {{
+    globalThis.location = new URL('http://web-platform.test:8000/{path}');
+    globalThis.wptDone = resolve;
+    (0, eval)({});
+}});
+"#,
+        serde_json::to_string(&script).unwrap()
     );
 
     let directory = tempfile::tempdir().unwrap();

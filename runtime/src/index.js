@@ -14,6 +14,8 @@ import './messaging.js';
 import './encoding.js';
 import './blob.js';
 import './form-data.js';
+import './headers.js';
+import './fetch.js';
 
 export { render } from './render.js';
 export { runTimer } from './timers.js';

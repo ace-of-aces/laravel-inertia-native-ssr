@@ -5,10 +5,7 @@ export function defineGlobal(name, value) {
     Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
 }
 
-/**
- * Name a web API's class, and give its instances their `[object Name]`. The name is given, rather than taken from the
- * class, as minifying the runtime renames its classes.
- */
+/** Name a web API's class, and give its instances their `[object Name]`. */
 export function tag(Class, name) {
     Object.defineProperty(Class, 'name', { value: name, configurable: true });
     Object.defineProperty(Class.prototype, Symbol.toStringTag, { value: name, configurable: true });
@@ -113,4 +110,78 @@ export function illegalConstructor(key) {
     if (key !== internal) {
         throw new TypeError('Illegal constructor');
     }
+}
+
+const IteratorPrototype = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));
+
+/**
+ * Give an interface `entries()`, `keys()`, `values()`, `forEach()` and `[Symbol.iterator]()` over its pairs, as Web
+ * IDL's pair iterators: `pairsOf` gives an object's pairs, as they are at each step, and throws for other objects.
+ */
+export function pairIterable(Class, pairsOf) {
+    const states = new WeakMap();
+    const prototype = Object.create(IteratorPrototype, {
+        next: {
+            value: function next() {
+                const state = states.get(this);
+
+                if (state === undefined) {
+                    throw new TypeError(`next() has to be called on a ${Class.name} Iterator.`);
+                }
+
+                const pairs = pairsOf(state.target);
+
+                if (state.index >= pairs.length) {
+                    return { value: undefined, done: true };
+                }
+
+                const [key, value] = pairs[state.index++];
+
+                return { value: state.kind === 'keys' ? key : state.kind === 'values' ? value : [key, value], done: false };
+            },
+            writable: true,
+            enumerable: true,
+            configurable: true,
+        },
+        [Symbol.toStringTag]: { value: `${Class.name} Iterator`, configurable: true },
+    });
+
+    const methods = {
+        forEach(callback, thisArg = undefined) {
+            pairsOf(this);
+            required(arguments.length, 1, 'forEach');
+
+            if (typeof callback !== 'function') {
+                throw new TypeError("forEach()'s callback has to be a function.");
+            }
+
+            for (let index = 0; index < pairsOf(this).length; index++) {
+                const [key, value] = pairsOf(this)[index];
+                callback.call(thisArg, value, key, this);
+            }
+        },
+    };
+
+    for (const kind of ['entries', 'keys', 'values']) {
+        methods[kind] = {
+            [kind]() {
+                pairsOf(this);
+
+                const iterator = Object.create(prototype);
+                states.set(iterator, { target: this, kind, index: 0 });
+
+                return iterator;
+            },
+        }[kind];
+    }
+
+    for (const [name, method] of Object.entries(methods)) {
+        Object.defineProperty(Class.prototype, name, { value: method, writable: true, enumerable: true, configurable: true });
+    }
+
+    Object.defineProperty(Class.prototype, Symbol.iterator, {
+        value: methods.entries,
+        writable: true,
+        configurable: true,
+    });
 }
