@@ -1,4 +1,16 @@
 //! V8 with the SSR bundle loaded.
+//!
+//! V8 calls much of this code, through functions that can't unwind, so a panic in it would abort the whole application.
+//! Hence, it throws JavaScript errors or returns early instead, and these lints keep it that way.
+#![deny(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::todo,
+    clippy::unimplemented,
+    clippy::unreachable,
+    clippy::unwrap_used
+)]
 
 mod async_context;
 mod console;
