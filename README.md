@@ -6,8 +6,12 @@
 > This package is experimental and not meant for production use yet.
 
 Server-side rendering for your [Inertia](https://inertiajs.com) pages inside your
-[Laravel Rust](https://github.com/laravel/rust-framework) application, without a separate Node process. The
-application runs your SSR bundle in [V8](https://v8.dev) itself. Works with React, Svelte and Vue.
+[Laravel Rust](https://github.com/laravel/rust-framework) application, without a separate Node process. Works with
+React, Svelte and Vue.
+
+The crate renders them in a JavaScript runtime of its own, with [V8](https://v8.dev) at its core. Around V8, it has the
+web APIs that pages use as they render, written in Rust and JavaScript for it: from `URL`, `TextEncoder` and `crypto` to
+`AbortController`, `Request` and `Response`, and `AsyncLocalStorage` from `node:async_hooks`.
 
 [![Native SSR against Inertia's Node SSR server: faster responses, more throughput, less memory](https://raw.githubusercontent.com/ace-of-aces/laravel-inertia-native-ssr/main/benchmark/summary.svg)](https://github.com/ace-of-aces/laravel-inertia-native-ssr/tree/main/benchmark)
 
@@ -56,7 +60,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 }
 ```
 
-V8 has no `node_modules`, so add this plugin to your `vite.config.ts`. It makes the SSR bundle a single file:
+The runtime has no `node_modules`, so add this plugin to your `vite.config.ts`. It makes the SSR bundle a single file:
 
 ```ts
 plugins: [
@@ -101,7 +105,7 @@ While `npm run dev` runs, Vite renders the pages, as it does without this crate.
 | ------------------------ | ---------------------- | ---------------------------------------------------------------------------- |
 | `INERTIA_SSR`            | `false`                | Laravel's own switch for SSR.                                                |
 | `INERTIA_SSR_BUNDLE`     | `bootstrap/ssr/app.js` | The SSR bundle, relative to your application.                                |
-| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own V8.      |
+| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own runtime. |
 | `INERTIA_SSR_TIMEOUT`    | `5`                    | How many seconds a page may take to render, including its wait for a worker. |
 | `INERTIA_SSR_HEAP_LIMIT` | `256`                  | How many megabytes of memory the JavaScript of each worker may use.          |
 
@@ -125,32 +129,13 @@ createInertiaApp({
 
 ## What the JavaScript can use
 
-Your components run in V8, which is neither Node nor a browser. They have the web APIs that both of those have, for what
-pages do while they render:
+The runtime is neither Node nor a browser. It has the APIs that both of those have, for what pages do while they render,
+but not all of them. Most notably, there's no `fetch()`: pass the data that pages need as props from your controllers. And
+`setTimeout` doesn't wait, but runs its callbacks as soon as the page has nothing else to do. As with any SSR, variables
+outside of your components are shared between requests, so don't keep a visitor's data in them.
 
-- `URL` and `URLSearchParams`, `TextEncoder` and `TextDecoder`, `structuredClone`, `atob` and `btoa`
-- `EventTarget`, `Event` and `CustomEvent`, `AbortController` and `AbortSignal`, `MessageChannel`
-- `Blob`, `File` and `FormData`, and `Headers`, `Request` and `Response`, whose bodies can be read but aren't streams
-- `crypto.getRandomValues()`, `crypto.randomUUID()` and `crypto.subtle.digest()`
-- `performance.now()`, with marks and measures
-- `console`, which writes to the application's log
-- `AsyncLocalStorage` from `node:async_hooks`, which Svelte's async rendering uses
-
-But not all of them:
-
-- There's no `fetch()`. Pass the data that pages need as props from your controllers, or fetch it once the page is in
-  the browser, such as in an effect or `onMounted()`. That's best with Node too, where a page waits for its requests,
-  and requests with relative URLs fail. Vue ignores errors in `onServerPrefetch()`, so a page that fetches there renders
-  without its data.
-- There are no streams, so neither `Response.body` nor `Blob.stream()`.
-- `TextDecoder` decodes UTF-8, UTF-16 and windows-1252, but not the legacy encodings of Chinese, Japanese and Korean.
-- Of Node's modules, there's only `node:async_hooks`, besides the few that Inertia's SSR server imports, and there's no
-  `process` or `Buffer`.
-- `setTimeout` doesn't wait: callbacks run in order, as soon as the page has nothing else to do. `setInterval` does
-  nothing.
-- Variables outside of your components are shared between requests, as with any SSR. Don't keep a visitor's data in them.
-  What the runtime keeps, such as timers, `performance` marks and observers, and `AsyncLocalStorage` stores, starts over
-  with each page.
+[The compatibility matrix](https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/compatibility.md)
+lists what's there, compared with Node.
 
 ## Credits
 

@@ -132,7 +132,9 @@ fn hint(description: &str) -> Option<String> {
              such as in an effect or `onMounted()`, or check `typeof` it first."
         }
         "process" | "Buffer" | "require" | "global" | "__dirname" | "__filename" => {
-            "The SSR bundle doesn't run in Node, but in V8 with the web's APIs, so it has to use those instead."
+            "The SSR bundle doesn't run in Node, but in a JavaScript runtime with the web's APIs, so it has to use \
+             those instead. What it can use is listed in \
+             https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/compatibility.md"
         }
         _ => return None,
     };

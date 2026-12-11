@@ -4,7 +4,7 @@ use laravel::ErrorContext;
 
 use crate::pool::Pool;
 
-/// Renders pages on the server, in V8 isolates inside the application.
+/// Renders pages on the server, inside the application, in the crate's own JavaScript runtime with V8 at its core.
 ///
 /// While the Vite dev server runs, Vite renders the pages instead. A page that fails to render is reported and rendered in
 /// the browser. So is every page when `INERTIA_SSR` is off.
