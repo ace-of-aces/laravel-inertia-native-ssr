@@ -149,7 +149,8 @@ But not all of them:
 - `setTimeout` doesn't wait: callbacks run in order, as soon as the page has nothing else to do. `setInterval` does
   nothing.
 - Variables outside of your components are shared between requests, as with any SSR. Don't keep a visitor's data in them.
-  What the runtime keeps, such as timers, `performance` marks and `AsyncLocalStorage` stores, starts over with each page.
+  What the runtime keeps, such as timers, `performance` marks and observers, and `AsyncLocalStorage` stores, starts over
+  with each page.
 
 ## Credits
 

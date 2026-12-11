@@ -2,6 +2,7 @@
 // `AbortController` and `AbortSignal`. Also `CustomEvent`, `ErrorEvent` and `MessageEvent`, and `reportError()`.
 
 import { console } from './console.js';
+import { showAs } from './inspect.js';
 import { defineGlobal, dictionary, illegalConstructor, internal, required, sequence, string, tag } from './idl.js';
 import { native } from './native.js';
 import { schedule } from './timers.js';
@@ -232,11 +233,29 @@ export class EventTarget {
             return;
         }
 
-        const listener = { callback, capture, once, passive, removed: false };
+        const listener = { callback, capture, once, passive, removed: false, signal, abortAlgorithm: null };
         listeners.push(listener);
 
         if (signal) {
-            signals.addAbortAlgorithm(signal, () => this.#remove(eventType, listener));
+            // The signal may outlive the target by far, so it doesn't keep it, or the listener...
+            const target = new WeakRef(this);
+            const added = new WeakRef(listener);
+
+            listener.abortAlgorithm = Object.assign(
+                () => {
+                    const listening = added.deref();
+
+                    if (listening) {
+                        target.deref()?.#remove(eventType, listening);
+                    }
+                },
+                { isStale: () => added.deref() === undefined },
+            );
+            signals.addAbortAlgorithm(signal, listener.abortAlgorithm);
+        }
+
+        if (eventType === 'abort') {
+            signals.listened(this);
         }
     }
 
@@ -325,6 +344,10 @@ export class EventTarget {
         const index = listeners?.indexOf(listener) ?? -1;
 
         listener.removed = true;
+
+        if (listener.signal) {
+            signals.removeAbortAlgorithm(listener.signal, listener.abortAlgorithm);
+        }
 
         if (index !== -1) {
             listeners.splice(index, 1);
@@ -539,6 +562,9 @@ export class AbortSignal extends EventTarget {
     /** The signals that follow this one, weakly, as it may outlive them by far. */
     #dependents = new Set();
     #pruneAt = 32;
+    /** Those that it keeps, until it's aborted, as something listens for their `abort` event. */
+    #retained = new Set();
+    #algorithmsPruneAt = 32;
 
     constructor(key = undefined) {
         illegalConstructor(key);
@@ -632,6 +658,18 @@ export class AbortSignal extends EventTarget {
         }
     }
 
+    /**
+     * Keep a signal that follows others while it can still abort, as something listens for it to, unlike one that
+     * nothing would notice being aborted.
+     */
+    static #retain(signal) {
+        if (signal.#dependent && !signal.#aborted) {
+            for (const source of signal.#sources) {
+                source.#retained.add(signal);
+            }
+        }
+    }
+
     static #abort(signal, reason) {
         if (signal.#aborted) {
             return;
@@ -653,6 +691,14 @@ export class AbortSignal extends EventTarget {
         }
 
         signal.#dependents.clear();
+        signal.#retained.clear();
+
+        // The other signals that dependents follow don't need to keep them anymore...
+        for (const dependent of dependents) {
+            for (const source of dependent.#sources) {
+                source.#retained.delete(dependent);
+            }
+        }
 
         for (const aborted of [signal, ...dependents]) {
             for (const algorithm of aborted.#algorithms) {
@@ -667,8 +713,27 @@ export class AbortSignal extends EventTarget {
     static {
         signals = {
             addAbortAlgorithm(signal, algorithm) {
-                if (!signal.#aborted) {
-                    signal.#algorithms.add(algorithm);
+                if (signal.#aborted) {
+                    return;
+                }
+
+                signal.#algorithms.add(algorithm);
+                AbortSignal.#retain(signal);
+
+                // Those of listeners whose targets are gone...
+                if (signal.#algorithms.size >= signal.#algorithmsPruneAt) {
+                    for (const added of signal.#algorithms) {
+                        if (added.isStale?.()) {
+                            signal.#algorithms.delete(added);
+                        }
+                    }
+
+                    signal.#algorithmsPruneAt = Math.max(32, signal.#algorithms.size * 2);
+                }
+            },
+            listened(target) {
+                if (target instanceof AbortSignal) {
+                    AbortSignal.#retain(target);
                 }
             },
             removeAbortAlgorithm(signal, algorithm) {
@@ -682,8 +747,9 @@ export class AbortSignal extends EventTarget {
 
 defineEventHandler(AbortSignal.prototype, 'abort');
 tag(AbortSignal, 'AbortSignal');
+showAs(AbortSignal, ({ aborted }) => ({ aborted }));
 
-/** For other APIs: `addAbortAlgorithm`, `removeAbortAlgorithm`, `abort` and `create`. */
+/** For other APIs: `addAbortAlgorithm`, `removeAbortAlgorithm`, `abort` and `create`, and `listened` for targets. */
 export { signals };
 
 export class AbortController {
@@ -707,6 +773,28 @@ export function reportError(error) {
     console.error('Uncaught', error);
 }
 
+const resolved = Promise.resolve();
+
+/**
+ * Run a callback once the current task is done, reporting what it throws. This replaces core-js's, which runs callbacks
+ * in batches, in a single promise reaction, so that they'd all have the `AsyncLocalStorage` stores of the first.
+ */
+export function queueMicrotask(callback) {
+    required(arguments.length, 1, 'queueMicrotask');
+
+    if (typeof callback !== 'function') {
+        throw new TypeError("queueMicrotask()'s callback has to be a function.");
+    }
+
+    resolved.then(() => {
+        try {
+            callback();
+        } catch (error) {
+            reportError(error);
+        }
+    });
+}
+
 for (const [name, value] of Object.entries({
     AbortController,
     AbortSignal,
@@ -715,6 +803,7 @@ for (const [name, value] of Object.entries({
     Event,
     EventTarget,
     MessageEvent,
+    queueMicrotask,
     reportError,
 })) {
     defineGlobal(name, value);

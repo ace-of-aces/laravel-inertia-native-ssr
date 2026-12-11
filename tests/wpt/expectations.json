@@ -1,82 +1,79 @@
 {
   "FileAPI/blob/Blob-newobject.any.js": {
-    "Blob.stream() returns [NewObject]": "blob[method] is not a function"
+    "Blob.stream() returns [NewObject]": "There are no streams."
   },
   "dom/events/EventTarget-removeEventListener.any.js": {
     "removing a null event listener should succeed": "The global object isn't an EventTarget, so that libraries that look for addEventListener() don't take the server for a browser."
   },
   "encoding/textdecoder-eof.any.js": {
-    "TextDecoder end-of-queue handling": "The encoding \"Big5\" isn't supported.",
-    "TextDecoder end-of-queue handling using stream: true": "The encoding \"Big5\" isn't supported."
+    "TextDecoder end-of-queue handling": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "TextDecoder end-of-queue handling using stream: true": "There are no streams."
   },
   "encoding/textencoder-constructor-non-utf.any.js": {
-    "Encoding argument supported for decode: Big5": "The encoding \"Big5\" isn't supported.",
-    "Encoding argument supported for decode: EUC-JP": "The encoding \"EUC-JP\" isn't supported.",
-    "Encoding argument supported for decode: EUC-KR": "The encoding \"EUC-KR\" isn't supported.",
-    "Encoding argument supported for decode: GBK": "The encoding \"GBK\" isn't supported.",
-    "Encoding argument supported for decode: IBM866": "The encoding \"IBM866\" isn't supported.",
-    "Encoding argument supported for decode: ISO-2022-JP": "The encoding \"ISO-2022-JP\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-10": "The encoding \"ISO-8859-10\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-13": "The encoding \"ISO-8859-13\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-14": "The encoding \"ISO-8859-14\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-15": "The encoding \"ISO-8859-15\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-16": "The encoding \"ISO-8859-16\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-2": "The encoding \"ISO-8859-2\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-3": "The encoding \"ISO-8859-3\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-4": "The encoding \"ISO-8859-4\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-5": "The encoding \"ISO-8859-5\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-6": "The encoding \"ISO-8859-6\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-7": "The encoding \"ISO-8859-7\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-8": "The encoding \"ISO-8859-8\" isn't supported.",
-    "Encoding argument supported for decode: ISO-8859-8-I": "The encoding \"ISO-8859-8-I\" isn't supported.",
-    "Encoding argument supported for decode: KOI8-R": "The encoding \"KOI8-R\" isn't supported.",
-    "Encoding argument supported for decode: KOI8-U": "The encoding \"KOI8-U\" isn't supported.",
-    "Encoding argument supported for decode: Shift_JIS": "The encoding \"Shift_JIS\" isn't supported.",
-    "Encoding argument supported for decode: gb18030": "The encoding \"gb18030\" isn't supported.",
-    "Encoding argument supported for decode: macintosh": "The encoding \"macintosh\" isn't supported.",
-    "Encoding argument supported for decode: windows-1250": "The encoding \"windows-1250\" isn't supported.",
-    "Encoding argument supported for decode: windows-1251": "The encoding \"windows-1251\" isn't supported.",
-    "Encoding argument supported for decode: windows-1253": "The encoding \"windows-1253\" isn't supported.",
-    "Encoding argument supported for decode: windows-1254": "The encoding \"windows-1254\" isn't supported.",
-    "Encoding argument supported for decode: windows-1255": "The encoding \"windows-1255\" isn't supported.",
-    "Encoding argument supported for decode: windows-1256": "The encoding \"windows-1256\" isn't supported.",
-    "Encoding argument supported for decode: windows-1257": "The encoding \"windows-1257\" isn't supported.",
-    "Encoding argument supported for decode: windows-1258": "The encoding \"windows-1258\" isn't supported.",
-    "Encoding argument supported for decode: windows-874": "The encoding \"windows-874\" isn't supported.",
-    "Encoding argument supported for decode: x-mac-cyrillic": "The encoding \"x-mac-cyrillic\" isn't supported.",
-    "Encoding argument supported for decode: x-user-defined": "The encoding \"x-user-defined\" isn't supported."
+    "Encoding argument supported for decode: Big5": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: EUC-JP": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: EUC-KR": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: GBK": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: IBM866": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-2022-JP": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-10": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-13": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-14": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-15": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-16": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-2": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-3": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-4": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-5": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-6": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-7": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-8": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: ISO-8859-8-I": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: KOI8-R": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: KOI8-U": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: Shift_JIS": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: gb18030": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: macintosh": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1250": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1251": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1253": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1254": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1255": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1256": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1257": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-1258": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: windows-874": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: x-mac-cyrillic": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server.",
+    "Encoding argument supported for decode: x-user-defined": "Only UTF-8, UTF-16 and windows-1252 are decoded, as pages rarely need legacy encodings on the server."
   },
   "fetch/api/headers/header-setcookie.any.js": {
-    "Set-Cookie is a forbidden response header": "assert_array_equals: lengths differ, expected array [] length 0, got [\"foo=bar\"] length 1"
-  },
-  "fetch/api/request/request-constructor-init-body-override.any.js": {
-    "Check that the body of a new request can be duplicated from an existing Request object": "assert_equals: The body of the second request should be the same as the first. expected \"req1\" but got \"\""
+    "Set-Cookie is a forbidden response header": "Without fetch(), responses' headers aren't filtered, as they aren't in Node either."
   },
   "fetch/api/request/request-consume-empty.any.js": {
-    "Consume empty FormData request body as text": "assert_equals: Resolved value should be empty expected 0 but got 54"
+    "Consume empty FormData request body as text": "An empty form is encoded with its closing boundary, as in Node; the test has a FIXME that it may be wrong."
   },
   "fetch/api/request/request-init-contenttype.any.js": {
-    "Can override Content-Type for Request with ReadableStream body": "ReadableStream is not defined",
-    "Default Content-Type for Request with ReadableStream body": "ReadableStream is not defined"
+    "Can override Content-Type for Request with ReadableStream body": "There are no streams.",
+    "Default Content-Type for Request with ReadableStream body": "There are no streams."
   },
   "fetch/api/request/request-keepalive.any.js": {
-    "keepalive flag with stream body": "ReadableStream is not defined"
+    "keepalive flag with stream body": "There are no streams."
   },
   "fetch/api/response/response-consume-empty.any.js": {
-    "Consume empty FormData response body as text": "assert_equals: Resolved value should be empty expected 0 but got 54"
+    "Consume empty FormData response body as text": "An empty form is encoded with its closing boundary, as in Node; the test has a FIXME that it may be wrong."
   },
   "fetch/api/response/response-init-001.any.js": {
-    "Check default value for body attribute": "assert_equals: Expect default response.body is null expected (object) null but got (undefined) undefined"
+    "Check default value for body attribute": "There are no streams, so bodies have no `body`."
   },
   "fetch/api/response/response-init-002.any.js": {
-    "Read Response's body as readableStream": "Cannot read properties of undefined (reading 'getReader')",
-    "Testing null Response body": "assert_equals: expected (object) null but got (undefined) undefined"
+    "Read Response's body as readableStream": "There are no streams.",
+    "Testing null Response body": "There are no streams, so bodies have no `body`."
   },
   "fetch/api/response/response-init-contenttype.any.js": {
-    "Can override Content-Type for Response with ReadableStream body": "ReadableStream is not defined",
-    "Default Content-Type for Response with ReadableStream body": "ReadableStream is not defined"
+    "Can override Content-Type for Response with ReadableStream body": "There are no streams.",
+    "Default Content-Type for Response with ReadableStream body": "There are no streams."
   },
   "fetch/api/response/response-static-error.any.js": {
-    "Check response returned by static method error()": "assert_equals: Network error response's body is null expected (object) null but got (undefined) undefined"
+    "Check response returned by static method error()": "There are no streams, so bodies have no `body`."
   }
 }

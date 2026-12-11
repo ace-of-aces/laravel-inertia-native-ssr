@@ -460,6 +460,8 @@ export class PerformanceObserver {
             observer.#types.clear();
             observer.#mode = null;
             observer.#buffer = [];
+            // Its notification may never come, as a new render drops timers...
+            observer.#queued = false;
         };
     }
 }

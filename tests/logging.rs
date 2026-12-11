@@ -89,7 +89,21 @@ fn assert_formatted_like_node(logs: &str, lines: &[Value]) {
         .map(|line| (line["level"].as_str().unwrap(), line["message"].as_str().unwrap()))
         .collect();
 
-    let [info, group, map, first, second, assertion, null_prototype, table, timer] = &messages[..] else {
+    let [
+        info,
+        group,
+        map,
+        first,
+        second,
+        assertion,
+        null_prototype,
+        table,
+        timer,
+        web,
+        more_web,
+        revoked,
+    ] = &messages[..]
+    else {
         panic!("{logs}");
     };
 
@@ -121,5 +135,21 @@ fn assert_formatted_like_node(logs: &str, lines: &[Value]) {
         timer.1.starts_with("render: ") && timer.1.ends_with("ms"),
         "{}",
         timer.1
+    );
+    assert_eq!(
+        *web,
+        ("info", "Headers { accept: 'text/html' } https://example.com/?q=1")
+    );
+    assert_eq!(
+        *more_web,
+        ("info", "Blob { size: 2, type: '' } AbortSignal { aborted: true }")
+    );
+    assert_eq!(
+        *revoked,
+        (
+            "info",
+            "[The console couldn't show this, as showing it threw: TypeError: Cannot perform 'get' on a \
+             proxy that has been revoked]"
+        )
     );
 }

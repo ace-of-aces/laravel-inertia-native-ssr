@@ -1,6 +1,7 @@
 // `FormData`, without forms to take entries from. `./fetch.js` encodes it as `multipart/form-data`, and parses it.
 
 import { Blob, File } from './blob.js';
+import { showAs } from './inspect.js';
 import { defineGlobal, pairIterable, required, tag, usvString } from './idl.js';
 
 export class FormData {
@@ -68,6 +69,15 @@ export class FormData {
 }
 
 tag(FormData, 'FormData');
+showAs(FormData, (formData) => {
+    const fields = {};
+
+    for (const [name, value] of formData) {
+        fields[name] = Object.hasOwn(fields, name) ? [fields[name], value].flat() : value;
+    }
+
+    return fields;
+});
 
 /** An entry, as `append()` and `set()` take it: a string, or a file named `filename` or `blob`. */
 function entry(count, name, value, filename) {
