@@ -85,7 +85,12 @@ impl Worker {
 
             let _ = reply.send(result.unwrap_or(Err(Error::Panicked)));
 
-            self.housekeep(&runtime);
+            // Nothing takes over the pages of a worker that ends, so it lives on, with a new isolate, as one that panicked
+            // may be in any state...
+            if panic::catch_unwind(AssertUnwindSafe(|| self.housekeep(&runtime))).is_err() {
+                tracing::error!("an SSR worker panicked while it cleaned up after a page, and loads the bundle again");
+                self.isolate = None;
+            }
         }
     }
 
