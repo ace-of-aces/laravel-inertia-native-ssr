@@ -2,7 +2,7 @@
 // `structuredClone` and `DOMException`, but it goes first, as it takes a native `structuredClone` from
 // `PerformanceMark`, which would take its own. A few call Rust, through `./native.js`. `./intl.js` shares `Intl`'s
 // formatters between renders. `AsyncLocalStorage` and `AsyncResource` are exported, for `node:async_hooks`, rather
-// than globals, as in Node. Build it with `pnpm run build:runtime`.
+// than globals, as in Node, and `inspect`, which Rust describes what pages throw with. Build it with `pnpm run build:runtime`.
 
 import './native.js';
 import './webassembly.js';
@@ -22,5 +22,6 @@ import './crypto.js';
 import './performance.js';
 
 export { AsyncLocalStorage, AsyncResource } from './async-context.js';
+export { inspect } from './inspect.js';
 export { render } from './render.js';
 export { runTimer } from './timers.js';

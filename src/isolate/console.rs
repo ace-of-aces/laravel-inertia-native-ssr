@@ -54,17 +54,46 @@ pub fn escape_controls(text: String) -> String {
     escaping
 }
 
-/// An error's stack, which starts with its message, or any other value as JSON or text.
-pub fn describe(scope: &mut v8::PinScope<'_, '_>, value: v8::Local<'_, v8::Value>) -> String {
+/// The runtime's `inspect()`, as Node's: what an object is, as text, but only so deep, and with only so many items.
+pub struct Inspect(pub v8::Global<v8::Function>);
+
+/// How long the description of what a page threw may be, in bytes. It's reported, and pages may throw whatever they have,
+/// such as their props.
+const MAX_DESCRIPTION: usize = 16 * 1024;
+
+/// An error's stack, which starts with its message, any other object as `inspect()` shows it, or other values as text.
+pub fn describe<'s>(scope: &mut v8::PinScope<'s, '_>, value: v8::Local<'s, v8::Value>) -> String {
     v8::tc_scope!(let scope, scope);
 
     let described = if value.is_native_error() {
         v8::String::new(scope, "stack").and_then(|key| value.cast::<v8::Object>().get(scope, key.into()))
-    } else if value.is_object() && !value.is_function() {
-        v8::json::stringify(scope, value).map(Into::into)
+    } else if value.is_object() {
+        inspect(scope, value).or_else(|| v8::json::stringify(scope, value).map(Into::into))
     } else {
         None
     };
 
-    described.unwrap_or(value).to_rust_string_lossy(scope)
+    truncate(described.unwrap_or(value).to_rust_string_lossy(scope))
+}
+
+/// The value as the runtime's `inspect()` shows it, once the runtime has loaded.
+fn inspect<'s>(scope: &mut v8::PinScope<'s, '_>, value: v8::Local<'s, v8::Value>) -> Option<v8::Local<'s, v8::Value>> {
+    let inspect = scope.get_slot::<Inspect>()?.0.clone();
+    let inspect = v8::Local::new(scope, inspect);
+    let this = v8::undefined(scope).into();
+
+    inspect.call(scope, this, &[value])
+}
+
+fn truncate(mut text: String) -> String {
+    if text.len() <= MAX_DESCRIPTION {
+        return text;
+    }
+
+    let end = text.floor_char_boundary(MAX_DESCRIPTION);
+    let rest = text.len().saturating_sub(end);
+    text.truncate(end);
+    text.push_str(&format!("... {rest} more bytes"));
+
+    text
 }

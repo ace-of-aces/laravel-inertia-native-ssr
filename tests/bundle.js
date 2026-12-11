@@ -184,6 +184,15 @@ const pages = {
         throw new Error('It broke.');
     },
 
+    // Pages may throw what they have, which is reported...
+    ThrowingProps: ({ props }) => {
+        throw { props, deeply: { nested: { object: { key: 'value' } } }, items: Array.from({ length: 150 }, (_, index) => index) };
+    },
+
+    ThrowingAtLength: () => {
+        throw new Error('é'.repeat(20_000));
+    },
+
     ThrowingLater: () =>
         new Promise((resolve) => {
             setTimeout(() => {
