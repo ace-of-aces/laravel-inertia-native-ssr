@@ -13,11 +13,16 @@ include = ["/src", "/runtime/dist", "/README.md", "/LICENSE.md"]
 [dependencies]
 # The locale data of V8's `Intl`. Its version has to match the ICU that `v8` is built with.
 deno_core_icudata = "0.78"
+# The randomness of `crypto.getRandomValues`, from the operating system.
+getrandom = "0.4"
 # The Inertia adapter that Laravel uses, for its SSR gateway.
 inertia-laravel-rust = { version = "0.1", default-features = false, features = ["ssr"] }
 laravel-rust = { version = ">=0.2, <0.4", default-features = false, features = ["inertia"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# The digests of `crypto.subtle.digest`.
+sha1 = "0.11"
+sha2 = "0.11"
 thiserror = "2"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
 tracing = "0.1"

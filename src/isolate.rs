@@ -1,8 +1,13 @@
 //! V8 with the SSR bundle loaded.
 
+mod async_context;
 mod console;
+mod crypto;
+mod encoding;
 mod engine;
+mod native;
 mod script;
+mod time;
 mod url;
 
 use std::fs;

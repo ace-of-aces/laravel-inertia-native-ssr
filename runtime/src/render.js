@@ -1,4 +1,4 @@
-import { clearTimers } from './timers.js';
+import { startRender } from './renders.js';
 
 /**
  * Render a page like Inertia's own SSR server does, from JSON. The page is returned as is: Rust reads it, which is much
@@ -8,8 +8,7 @@ import { clearTimers } from './timers.js';
  * @param {string} json
  */
 export async function render(renderPage, json) {
-    // The last page may have left some, such as when it failed...
-    clearTimers();
+    startRender();
 
     return renderPage(parsePage(json));
 }

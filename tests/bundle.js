@@ -73,6 +73,22 @@ const pages = {
         return 'Done';
     },
 
+    ConsoleMethods: () => {
+        console.info('%s has %d items, %o', 'The cart', 3, { total: 9.5 });
+        console.group('Group');
+        console.warn(new Map([['key', [1, 'two']]]));
+        console.groupEnd();
+        console.count();
+        console.count();
+        console.assert(1 + 1 === 3, 'Math is broken');
+        console.debug(Object.assign(Object.create(null), { nested: { deeper: { deepest: {} } } }));
+        console.table([{ a: 1, b: 'Y' }, { a: 2 }]);
+        console.time('render');
+        console.timeEnd('render');
+
+        return 'Done';
+    },
+
     Throwing: () => {
         throw new Error('It broke.');
     },

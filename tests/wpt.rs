@@ -56,8 +56,10 @@ async fn web_platform_tests_pass() {
 
         let expected = expectations.get(&path);
 
-        // A file that can't run at all, such as one that needs streams...
-        if let Some(Value::String(_)) = expected {
+        // A file that can't run at all, such as one that needs streams, unless it's to see whether it does now...
+        if let Some(Value::String(_)) = expected
+            && !update
+        {
             continue;
         }
 

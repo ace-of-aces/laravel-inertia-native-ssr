@@ -1,6 +1,8 @@
 // Nothing happens while a render waits, so instead of waiting out their delays, timers run one after another once the
 // render has nothing else to do.
 
+import { onRender } from './renders.js';
+
 const timers = new Map();
 
 let now = 0;
@@ -23,19 +25,18 @@ export function runTimer() {
     return true;
 }
 
-export function clearTimers() {
-    timers.clear();
-}
+// The last page may have left some, such as when it failed...
+onRender(() => timers.clear());
 
-globalThis.setTimeout = (callback, delay, ...args) => {
-    timers.set(++lastId, {
-        run: () => callback(...args),
-        // Like in browsers, a delay that isn't a 32-bit integer overflows, and a negative one is none...
-        due: now + Math.max(delay | 0, 0),
-    });
+/** Run `run` after `delay` milliseconds, which may be longer than `setTimeout` takes. Returns the timer's ID. */
+export function schedule(run, delay) {
+    timers.set(++lastId, { run, due: now + delay });
 
     return lastId;
-};
+}
+
+// Like in browsers, a delay that isn't a 32-bit integer overflows, and a negative one is none...
+globalThis.setTimeout = (callback, delay, ...args) => schedule(() => callback(...args), Math.max(delay | 0, 0));
 
 // Repeats until the visitor leaves, so no render waits for it...
 globalThis.setInterval = () => ++lastId;

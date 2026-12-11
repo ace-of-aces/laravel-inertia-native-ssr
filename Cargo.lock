@@ -1647,10 +1647,13 @@ version = "0.1.2"
 dependencies = [
  "deno_core_icudata",
  "futures-util",
+ "getrandom 0.4.4",
  "inertia-laravel-rust",
  "laravel-rust",
  "serde",
  "serde_json",
+ "sha1",
+ "sha2",
  "tempfile",
  "thiserror",
  "tokio",
