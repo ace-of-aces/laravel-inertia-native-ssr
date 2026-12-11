@@ -1658,10 +1658,13 @@ name = "laravel-inertia-native-ssr"
 version = "0.1.2"
 dependencies = [
  "deno_core_icudata",
+ "getrandom 0.4.4",
  "inertia-laravel-rust",
  "laravel-rust",
  "serde",
  "serde_json",
+ "sha1",
+ "sha2",
  "thiserror",
  "tokio",
  "tracing",
