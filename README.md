@@ -108,8 +108,9 @@ While `npm run dev` runs, Vite renders the pages, as it does without this crate.
 ## When a page fails to render
 
 The error is logged and passed to your error reporters, and the page is rendered in the browser instead. That also goes
-for a page that takes too long or too much memory, and when more than 16 pages wait for each worker. What your
-components write to the `console` goes to the application's log.
+for a page that takes too long or too much memory, and when more than 16 pages wait for each worker. Errors for what
+only browsers or Node have, such as `fetch` or `window`, say what to do instead. What your components write to the
+`console` goes to the application's log, with its level.
 
 In production, Vue doesn't let errors in components through: it logs them and renders the rest of the page. To have such
 pages rendered in the browser too, change that in your `app.ts`:
@@ -124,13 +125,31 @@ createInertiaApp({
 
 ## What the JavaScript can use
 
-Your components run in V8 with the web APIs of [core-js](https://github.com/zloirock/core-js), such as `URLSearchParams`
-and `structuredClone`, and a native `URL`. It's not Node, nor a browser:
+Your components run in V8, which is neither Node nor a browser. They have the web APIs that both of those have, for what
+pages do while they render:
 
-- There's no `fetch`, and there are no Node modules. Load data in your controllers.
+- `URL` and `URLSearchParams`, `TextEncoder` and `TextDecoder`, `structuredClone`, `atob` and `btoa`
+- `EventTarget`, `Event` and `CustomEvent`, `AbortController` and `AbortSignal`, `MessageChannel`
+- `Blob`, `File` and `FormData`, and `Headers`, `Request` and `Response`, whose bodies can be read but aren't streams
+- `crypto.getRandomValues()`, `crypto.randomUUID()` and `crypto.subtle.digest()`
+- `performance.now()`, with marks and measures
+- `console`, which writes to the application's log
+- `AsyncLocalStorage` from `node:async_hooks`, which Svelte's async rendering uses
+
+But not all of them:
+
+- There's no `fetch()`. Pass the data that pages need as props from your controllers, or fetch it once the page is in
+  the browser, such as in an effect or `onMounted()`. That's best with Node too, where a page waits for its requests,
+  and requests with relative URLs fail. Vue ignores errors in `onServerPrefetch()`, so a page that fetches there renders
+  without its data.
+- There are no streams, so neither `Response.body` nor `Blob.stream()`.
+- `TextDecoder` decodes UTF-8, UTF-16 and windows-1252, but not the legacy encodings of Chinese, Japanese and Korean.
+- Of Node's modules, there's only `node:async_hooks`, besides the few that Inertia's SSR server imports, and there's no
+  `process` or `Buffer`.
 - `setTimeout` doesn't wait: callbacks run in order, as soon as the page has nothing else to do. `setInterval` does
   nothing.
 - Variables outside of your components are shared between requests, as with any SSR. Don't keep a visitor's data in them.
+  What the runtime keeps, such as timers, `performance` marks and `AsyncLocalStorage` stores, starts over with each page.
 
 ## Credits
 
