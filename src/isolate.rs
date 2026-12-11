@@ -134,7 +134,7 @@ fn hint(description: &str) -> Option<String> {
         "process" | "Buffer" | "require" | "global" | "__dirname" | "__filename" => {
             "The SSR bundle doesn't run in Node, but in a JavaScript runtime with the web's APIs, so it has to use \
              those instead. What it can use is listed in \
-             https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/compatibility.md"
+             https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/runtime.md"
         }
         _ => return None,
     };

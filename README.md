@@ -6,12 +6,9 @@
 > This package is experimental and not meant for production use yet.
 
 Server-side rendering for your [Inertia](https://inertiajs.com) pages inside your
-[Laravel Rust](https://github.com/laravel/rust-framework) application, without a separate Node process. Works with
-React, Svelte and Vue.
-
-The crate renders them in a JavaScript runtime of its own, with [V8](https://v8.dev) at its core. Around V8, it has the
-web APIs that pages use as they render, written in Rust and JavaScript for it: from `URL`, `TextEncoder` and `crypto` to
-`AbortController`, `Request` and `Response`, and `AsyncLocalStorage` from `node:async_hooks`.
+[Laravel Rust](https://github.com/laravel/rust-framework) application, without a separate Node process. They render
+in [a JavaScript runtime of its own](https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/runtime.md), with V8 at its core. Works
+with React, Svelte and Vue.
 
 [![Native SSR against Inertia's Node SSR server: faster responses, more throughput, less memory](https://raw.githubusercontent.com/ace-of-aces/laravel-inertia-native-ssr/main/benchmark/summary.svg)](https://github.com/ace-of-aces/laravel-inertia-native-ssr/tree/main/benchmark)
 
@@ -134,8 +131,8 @@ but not all of them. Most notably, there's no `fetch()`: pass the data that page
 `setTimeout` doesn't wait, but runs its callbacks as soon as the page has nothing else to do. As with any SSR, variables
 outside of your components are shared between requests, so don't keep a visitor's data in them.
 
-[The compatibility matrix](https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/compatibility.md)
-lists what's there, compared with Node.
+[The runtime's compatibility matrix](https://github.com/ace-of-aces/laravel-inertia-native-ssr/blob/main/docs/runtime.md) lists
+what's there, compared with Node.
 
 ## Credits
 

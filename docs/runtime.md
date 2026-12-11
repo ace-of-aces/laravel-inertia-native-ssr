@@ -1,4 +1,4 @@
-# What the JavaScript can use
+# The JavaScript runtime
 
 Your pages render in the crate's own JavaScript runtime. At its core is [V8](https://v8.dev), the engine of Node and
 Chrome, so the language is the same as theirs. Around V8, the runtime has the web APIs that both Node and browsers have,
