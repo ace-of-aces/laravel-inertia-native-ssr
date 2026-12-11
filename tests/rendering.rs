@@ -163,6 +163,14 @@ async fn pages_that_fail_render_in_the_browser() {
 }
 
 #[laravel::test]
+async fn pages_that_fetch_fail_with_a_hint() {
+    assert_fails("Fetching", "ReferenceError: fetch is not defined\n    at ", &[]).await;
+    assert_reported(
+        "`fetch` isn't available: Pages can't make requests while they render on the server. Pass the data as props",
+    );
+}
+
+#[laravel::test]
 async fn pages_that_take_too_long_render_in_the_browser() {
     for component in ["Endless", "EndlessTimers"] {
         assert_fails(

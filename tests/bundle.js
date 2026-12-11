@@ -149,6 +149,12 @@ const pages = {
         return 'Done';
     },
 
+    Fetching: async () => {
+        const response = await fetch('/api/user');
+
+        return response.text();
+    },
+
     Throwing: () => {
         throw new Error('It broke.');
     },

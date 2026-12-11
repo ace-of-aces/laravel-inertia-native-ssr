@@ -97,6 +97,43 @@ fn error(scope: &mut Scope<'_, '_, '_, '_>, interrupt: &Interrupt) -> Error {
     }
 
     let exception = scope.exception().unwrap_or_else(|| v8::undefined(scope).into());
+    let description = console::describe(scope, exception);
 
-    Error::Exception(console::describe(scope, exception))
+    match hint(&description) {
+        Some(hint) => Error::Exception(format!("{description}\n{hint}")),
+        None => Error::Exception(description),
+    }
+}
+
+/// What to do instead of using what only browsers or Node have, for an error that it's missing.
+fn hint(description: &str) -> Option<String> {
+    let name = description
+        .strip_prefix("ReferenceError: ")?
+        .split_once(" is not defined")?
+        .0;
+
+    let hint = match name {
+        "fetch" | "XMLHttpRequest" | "WebSocket" | "EventSource" => {
+            "Pages can't make requests while they render on the server. Pass the data as props from the controller,              or request it once the page is in the browser, such as in an effect or `onMounted()`."
+        }
+        "window"
+        | "document"
+        | "navigator"
+        | "location"
+        | "localStorage"
+        | "sessionStorage"
+        | "matchMedia"
+        | "requestAnimationFrame"
+        | "IntersectionObserver"
+        | "ResizeObserver"
+        | "MutationObserver" => {
+            "Only browsers have it, and pages render on the server first. Use it once the page is in the browser,              such as in an effect or `onMounted()`, or check `typeof` it first."
+        }
+        "process" | "Buffer" | "require" | "global" | "__dirname" | "__filename" | "setImmediate" => {
+            "The SSR bundle doesn't run in Node, but in V8 with the web's APIs, so it has to use those instead."
+        }
+        _ => return None,
+    };
+
+    Some(format!("`{name}` isn't available: {hint}"))
 }
