@@ -24,9 +24,10 @@ const HANDLE_GROWTH: usize = 256 * 1024;
 static PLATFORM: OnceLock<v8::SharedRef<v8::Platform>> = OnceLock::new();
 
 /// How much the memory outside of V8's heap, mostly the bytes of `ArrayBuffer`s, may grow between two renders before V8
-/// is told to collect garbage. The heap only holds the small objects that own them, so a page that leaves large buffers
-/// behind would otherwise keep their memory until a full GC comes by for other reasons.
-const EXTERNAL_GROWTH: usize = 16 * 1024 * 1024;
+/// is told to collect all garbage. The heap only holds the small objects that own them, so a page that leaves large
+/// buffers behind would otherwise keep their memory until a full GC comes by for other reasons. V8 collects garbage on
+/// its own as they grow by about as much while pages render.
+const EXTERNAL_GROWTH: usize = 64 * 1024 * 1024;
 
 /// A V8 isolate that stops when it runs out of memory, where V8 would abort the whole process.
 pub struct Engine {
@@ -91,7 +92,7 @@ impl Engine {
         let handles_grew = handles > self.handles.saturating_add(HANDLE_GROWTH);
         let external_grew = external > self.external.saturating_add(EXTERNAL_GROWTH);
 
-        if handles_grew || external_grew {
+        if handles_grew {
             self.isolate
                 .memory_pressure_notification(v8::MemoryPressureLevel::Moderate);
         }
@@ -100,7 +101,13 @@ impl Engine {
             self.handles = handles;
         }
 
-        if external_grew || external < self.external {
+        // After moderate pressure, the bytes of buffers would wait for a full GC that pages which allocate little may not
+        // cause for a long time. Critical pressure collects all garbage at once, between renders...
+        if external_grew {
+            self.isolate
+                .memory_pressure_notification(v8::MemoryPressureLevel::Critical);
+            self.external = self.isolate.get_heap_statistics().external_memory();
+        } else if external < self.external {
             self.external = external;
         }
     }
