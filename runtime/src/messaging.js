@@ -108,7 +108,7 @@ onRender(() => {
 // Setting `onmessage` starts the port, as `start()` does...
 defineEventHandler(MessagePort.prototype, 'message', (port) => port.start());
 defineEventHandler(MessagePort.prototype, 'messageerror');
-tag(MessagePort);
+tag(MessagePort, 'MessagePort');
 
 export class MessageChannel {
     #port1 = new MessagePort(internal);
@@ -127,7 +127,7 @@ export class MessageChannel {
     }
 }
 
-tag(MessageChannel);
+tag(MessageChannel, 'MessageChannel');
 
 defineGlobal('MessageChannel', MessageChannel);
 defineGlobal('MessagePort', MessagePort);

@@ -5,8 +5,12 @@ export function defineGlobal(name, value) {
     Object.defineProperty(globalThis, name, { value, writable: true, configurable: true });
 }
 
-/** Give a class's instances their `[object Name]`. */
-export function tag(Class, name = Class.name) {
+/**
+ * Name a web API's class, and give its instances their `[object Name]`. The name is given, rather than taken from the
+ * class, as minifying the runtime renames its classes.
+ */
+export function tag(Class, name) {
+    Object.defineProperty(Class, 'name', { value: name, configurable: true });
     Object.defineProperty(Class.prototype, Symbol.toStringTag, { value: name, configurable: true });
 }
 
@@ -62,8 +66,8 @@ export function required(count, needed, what) {
     }
 }
 
-/** A sequence, from an iterable object. */
-export function sequence(value, what) {
+/** A sequence, from an iterable object, converting each item with `convert` as it comes, as Web IDL does. */
+export function sequence(value, what, convert = (item) => item) {
     if ((typeof value !== 'object' && typeof value !== 'function') || value === null) {
         throw new TypeError(`${what} has to be an iterable object`);
     }
@@ -74,7 +78,7 @@ export function sequence(value, what) {
         throw new TypeError(`${what} has to be iterable`);
     }
 
-    return Array.from({ [Symbol.iterator]: () => iterator.call(value) });
+    return Array.from({ [Symbol.iterator]: () => iterator.call(value) }, (item) => convert(item));
 }
 
 /** Whether a value is an `ArrayBuffer`, a `SharedArrayBuffer` or a view of either: a `BufferSource`. */
