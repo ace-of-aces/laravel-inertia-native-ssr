@@ -49,7 +49,7 @@ impl Script {
         let render = export(scope, runtime, "render")?;
         let run_timer = export(scope, runtime, "runTimer")?;
         let runtime = v8::Global::new(scope, runtime);
-        modules(scope).0.insert(RUNTIME_SPECIFIER.to_owned(), runtime);
+        modules(scope)?.0.insert(RUNTIME_SPECIFIER.to_owned(), runtime);
 
         let bundle = compile(scope, name, bundle)?;
         let evaluated = evaluate(scope, bundle)?;
@@ -158,8 +158,13 @@ fn evaluate<'s>(
 #[derive(Default)]
 struct Modules(HashMap<String, v8::Global<v8::Module>>, HashSet<NonZeroI32>);
 
-fn modules<'a>(scope: &'a mut v8::PinScope<'_, '_>) -> &'a mut Modules {
-    scope.get_slot_mut().expect("the isolate has its modules")
+/// The modules, which `Script::load` gives the isolate before any of them is imported. Throws if it hasn't.
+fn modules<'a>(scope: &'a mut v8::PinScope<'_, '_>) -> Option<&'a mut Modules> {
+    if scope.get_slot::<Modules>().is_none() {
+        return throw(scope, "the isolate has no modules to import");
+    }
+
+    scope.get_slot_mut()
 }
 
 /// A module that the bundle may import, by its specifier: the same one each time. Throws for any other, and for the
@@ -171,7 +176,7 @@ fn module<'s>(
 ) -> Option<v8::Local<'s, v8::Module>> {
     let name = specifier.strip_prefix("node:").unwrap_or(specifier);
 
-    if let Some(module) = modules(scope).0.get(name)
+    if let Some(module) = modules(scope)?.0.get(name)
         && (name != RUNTIME_SPECIFIER || from_node_module)
     {
         let module = module.clone();
@@ -191,8 +196,9 @@ fn module<'s>(
 
     let module = compile(scope, specifier, source)?;
     let global = v8::Global::new(scope, module);
-    modules(scope).0.insert(name.to_owned(), global);
-    modules(scope).1.insert(module.get_identity_hash());
+    let modules = modules(scope)?;
+    modules.0.insert(name.to_owned(), global);
+    modules.1.insert(module.get_identity_hash());
 
     Some(module)
 }
@@ -207,7 +213,7 @@ fn resolve<'s>(
     v8::callback_scope!(unsafe scope, context);
 
     let specifier = specifier.to_rust_string_lossy(scope);
-    let from_node_module = modules(scope).1.contains(&importer.get_identity_hash());
+    let from_node_module = modules(scope)?.1.contains(&importer.get_identity_hash());
 
     module(scope, &specifier, from_node_module)
 }
