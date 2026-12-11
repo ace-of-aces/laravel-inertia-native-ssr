@@ -1,6 +1,7 @@
 // `Blob` and `File`, with their bytes in memory. There's no `stream()`, as there are no streams.
 
 import { decodeUtf8, encodeUtf8 } from './encoding.js';
+import { showAs } from './inspect.js';
 import { bytesOf, defineGlobal, dictionary, enumValue, isBufferSource, required, sequence, tag, usvString } from './idl.js';
 
 /** The bytes of a blob, which it never gives out, as blobs can't change. */
@@ -67,6 +68,7 @@ export class Blob {
 }
 
 tag(Blob, 'Blob');
+showAs(Blob, ({ size, type }) => ({ size, type }));
 
 export { blobOf, bytesOfBlob };
 
@@ -158,6 +160,7 @@ export class File extends Blob {
 }
 
 tag(File, 'File');
+showAs(File, ({ size, type, name, lastModified }) => ({ size, type, name, lastModified }));
 
 defineGlobal('Blob', Blob);
 defineGlobal('File', File);

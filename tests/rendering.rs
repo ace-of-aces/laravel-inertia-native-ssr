@@ -121,12 +121,22 @@ async fn pages_may_use_web_apis() {
 }
 
 #[laravel::test]
+async fn pages_dont_format_what_the_log_leaves_out() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(&get(&app, "/Unlogged").await, "0");
+}
+
+#[laravel::test]
 async fn pages_keep_async_local_storage_across_awaits_but_not_renders() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
 
-    assert_rendered(&get(&app, "/Stores").await, "undefined a b b a undefined");
-    assert_rendered(&get(&app, "/Stores").await, "undefined a b b a undefined");
+    let rendered = "undefined a b b a undefined undefined c refused";
+
+    assert_rendered(&get(&app, "/Stores").await, rendered);
+    assert_rendered(&get(&app, "/Stores").await, rendered);
 }
 
 #[laravel::test]
@@ -166,7 +176,8 @@ async fn pages_that_fail_render_in_the_browser() {
 async fn pages_that_fetch_fail_with_a_hint() {
     assert_fails("Fetching", "ReferenceError: fetch is not defined\n    at ", &[]).await;
     assert_reported(
-        "`fetch` isn't available: Pages can't make requests while they render on the server. Pass the data as props",
+        "`fetch` isn't available: Pages can't make requests while they render on the server. Pass the data as props \
+         from the controller, or request it once the page is in the browser, such as in an effect or `onMounted()`.",
     );
 }
 

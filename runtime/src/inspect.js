@@ -3,8 +3,32 @@
 
 export const custom = Symbol.for('nodejs.util.inspect.custom');
 
+/** Show the objects of a web API's class as Node does: the class's name, and what `fields` gives for an object. */
+export function showAs(Class, fields) {
+    const name = Class.name;
+
+    Object.defineProperty(Class.prototype, custom, {
+        value(depth) {
+            return depth < 0 ? `[${name}]` : `${name} ${inspect(fields(this), { depth })}`;
+        },
+        writable: true,
+        configurable: true,
+    });
+}
+
 const MAX_ITEMS = 100;
 const MAX_STRING = 10_000;
+
+/** How many items an array may have for its other properties to be shown. */
+const MAX_LISTED_KEYS = 10_000;
+
+const BOXES = [
+    [String, 'String'],
+    [Number, 'Number'],
+    [Boolean, 'Boolean'],
+    [BigInt, 'BigInt'],
+    [Symbol, 'Symbol'],
+];
 
 /**
  * A value as text: strings quoted, objects to `depth` levels deep.
@@ -173,7 +197,10 @@ function formatObject(object, depth, seen) {
     if (typeof object[custom] === 'function') {
         const shown = object[custom](depth, { depth }, inspect);
 
-        return typeof shown === 'string' ? shown : formatValue(shown, depth, seen, true);
+        // An object that shows itself is shown as any other...
+        if (shown !== object) {
+            return typeof shown === 'string' ? shown : formatValue(shown, depth, [...seen, object], true);
+        }
     }
 
     if (isError(object)) {
@@ -214,7 +241,6 @@ function formatObject(object, depth, seen) {
 
 function formatContents(object, prefix, depth, seen) {
     const items = [];
-    let keys = ownKeys(object);
 
     if (Array.isArray(object) || ArrayBuffer.isView(object)) {
         if (object instanceof DataView) {
@@ -231,26 +257,40 @@ function formatContents(object, prefix, depth, seen) {
             items.push(`... ${length - MAX_ITEMS} more item${length - MAX_ITEMS === 1 ? '' : 's'}`);
         }
 
-        keys = keys.filter((key) => typeof key === 'symbol' || !/^(0|[1-9]\d*)$/.test(key));
+        // Other properties than the items, which would take long to find among many of them...
+        const keys =
+            ArrayBuffer.isView(object) || length > MAX_LISTED_KEYS
+                ? []
+                : ownKeys(object).filter((key) => typeof key === 'symbol' || !/^(0|[1-9]\d*)$/.test(key));
         const label = ArrayBuffer.isView(object) ? `${prefix}(${length}) ` : prefix === 'Array' ? '' : `${prefix}(${length}) `;
 
         return formatProperties(object, keys, items, depth, seen, `${label}[`, ']');
     }
 
+    let keys = ownKeys(object);
+
     if (object instanceof Map) {
         for (const [key, value] of object) {
+            if (items.length === MAX_ITEMS) {
+                break;
+            }
+
             items.push(`${formatValue(key, depth - 1, seen, true)} => ${formatValue(value, depth - 1, seen, true)}`);
         }
 
-        return formatProperties(object, keys, limit(items), depth, seen, `${prefix}(${object.size}) {`, '}');
+        return formatProperties(object, keys, limited(items, object.size), depth, seen, `${prefix}(${object.size}) {`, '}');
     }
 
     if (object instanceof Set) {
         for (const value of object) {
+            if (items.length === MAX_ITEMS) {
+                break;
+            }
+
             items.push(formatValue(value, depth - 1, seen, true));
         }
 
-        return formatProperties(object, keys, limit(items), depth, seen, `${prefix}(${object.size}) {`, '}');
+        return formatProperties(object, keys, limited(items, object.size), depth, seen, `${prefix}(${object.size}) {`, '}');
     }
 
     if (object instanceof WeakMap || object instanceof WeakSet) {
@@ -265,13 +305,12 @@ function formatContents(object, prefix, depth, seen) {
         return `${prefix} { byteLength: ${object.byteLength} }`;
     }
 
-    for (const [Box, name] of [
-        [String, 'String'],
-        [Number, 'Number'],
-        [Boolean, 'Boolean'],
-        [BigInt, 'BigInt'],
-        [Symbol, 'Symbol'],
-    ]) {
+    for (const [Box, name] of BOXES) {
+        // Only what may be a boxed primitive is tried, as trying throws for anything else...
+        if (!(object instanceof Box)) {
+            continue;
+        }
+
         try {
             const primitive = Box.prototype.valueOf.call(object);
             const label = `[${name}: ${formatValue(primitive, depth, seen, true)}]`;
@@ -287,8 +326,9 @@ function formatContents(object, prefix, depth, seen) {
     return formatProperties(object, keys, [], depth, seen, prefix ? `${prefix} {` : '{', '}');
 }
 
-function limit(items) {
-    return items.length > MAX_ITEMS ? [...items.slice(0, MAX_ITEMS), `... ${items.length - MAX_ITEMS} more items`] : items;
+/** The items of a collection of `size`, of which the first are shown. */
+function limited(items, size) {
+    return size > items.length ? [...items, `... ${size - items.length} more item${size - items.length === 1 ? '' : 's'}`] : items;
 }
 
 function formatProperties(object, keys, items, depth, seen, open, close) {
@@ -345,7 +385,11 @@ function prefixOf(object) {
         name = prototype.constructor?.name ?? '';
     } catch {}
 
-    const tag = object[Symbol.toStringTag];
+    let tag;
+
+    try {
+        tag = object[Symbol.toStringTag];
+    } catch {}
 
     if (typeof tag === 'string' && tag && tag !== name) {
         name = name && name !== 'Object' ? `${name} [${tag}]` : `Object [${tag}]`;

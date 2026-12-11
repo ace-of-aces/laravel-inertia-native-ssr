@@ -2,7 +2,20 @@ use super::native;
 
 /// Add the function that writes to the application's log to the runtime's. `runtime/src/console.js` does the rest.
 pub fn install(scope: &mut v8::PinScope<'_, '_>, functions: v8::Local<v8::Object>) -> Option<()> {
+    native::add(scope, functions, "enabled", enabled)?;
     native::add(scope, functions, "log", log)
+}
+
+/// `enabled(level)`: whether the log writes messages of a level, so that the console formats only those it does.
+fn enabled(scope: &mut v8::PinScope, arguments: v8::FunctionCallbackArguments, mut result: v8::ReturnValue) {
+    let enabled = match arguments.get(0).int32_value(scope).unwrap_or(1) {
+        0 => tracing::enabled!(tracing::Level::DEBUG),
+        2 => tracing::enabled!(tracing::Level::WARN),
+        3 => tracing::enabled!(tracing::Level::ERROR),
+        _ => tracing::enabled!(tracing::Level::INFO),
+    };
+
+    result.set_bool(enabled);
 }
 
 /// `log(level, message)`: write the message to the log, at `0` for debug, `1` for info, `2` for warning, or `3` for

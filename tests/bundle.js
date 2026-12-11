@@ -113,6 +113,16 @@ const pages = {
             ),
         );
         seen.push(String(storage.getStore()));
+
+        // Each microtask keeps its own...
+        await new Promise((resolve) => {
+            queueMicrotask(() => seen.push(String(storage.getStore())));
+            storage.run('c', () => queueMicrotask(() => seen.push(storage.getStore())));
+            queueMicrotask(resolve);
+        });
+
+        // Only Node's modules can import the runtime...
+        seen.push(await import('native-ssr:runtime').then(() => 'imported', () => 'refused'));
         remembered.enterWith('left behind');
 
         return seen.join(' ');
@@ -145,8 +155,22 @@ const pages = {
         console.table([{ a: 1, b: 'Y' }, { a: 2 }]);
         console.time('render');
         console.timeEnd('render');
+        console.log(new Headers({ Accept: 'text/html' }), new URL('https://example.com/?q=1').href);
+        console.log(new Blob(['Hi']), AbortSignal.abort());
+
+        const { proxy, revoke } = Proxy.revocable({}, {});
+        revoke();
+        console.log(proxy);
 
         return 'Done';
+    },
+
+    // What the console doesn't write isn't formatted...
+    Unlogged: () => {
+        let formatted = 0;
+        console.debug({ [Symbol.for('nodejs.util.inspect.custom')]: () => `formatted ${++formatted} times` });
+
+        return `${formatted}`;
     },
 
     Fetching: async () => {

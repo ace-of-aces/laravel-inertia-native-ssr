@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::num::NonZeroI32;
 
 use inertia::ssr::Rendered;
 
@@ -152,19 +153,27 @@ fn evaluate<'s>(
     Some(module.evaluate(scope)?.cast())
 }
 
-/// The modules that the bundle may import, by specifier, once they've been compiled.
+/// The modules that the bundle may import, by specifier, once they've been compiled, and the identity hashes of those
+/// of Node's, which alone may import the runtime.
 #[derive(Default)]
-struct Modules(HashMap<String, v8::Global<v8::Module>>);
+struct Modules(HashMap<String, v8::Global<v8::Module>>, HashSet<NonZeroI32>);
 
 fn modules<'a>(scope: &'a mut v8::PinScope<'_, '_>) -> &'a mut Modules {
     scope.get_slot_mut().expect("the isolate has its modules")
 }
 
-/// A module that the bundle may import, by its specifier: the same one each time. Throws for any other.
-fn module<'s>(scope: &mut v8::PinScope<'s, '_>, specifier: &str) -> Option<v8::Local<'s, v8::Module>> {
+/// A module that the bundle may import, by its specifier: the same one each time. Throws for any other, and for the
+/// runtime, unless one of Node's modules imports it.
+fn module<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    specifier: &str,
+    from_node_module: bool,
+) -> Option<v8::Local<'s, v8::Module>> {
     let name = specifier.strip_prefix("node:").unwrap_or(specifier);
 
-    if let Some(module) = modules(scope).0.get(name) {
+    if let Some(module) = modules(scope).0.get(name)
+        && (name != RUNTIME_SPECIFIER || from_node_module)
+    {
         let module = module.clone();
 
         return Some(v8::Local::new(scope, module));
@@ -183,6 +192,7 @@ fn module<'s>(scope: &mut v8::PinScope<'s, '_>, specifier: &str) -> Option<v8::L
     let module = compile(scope, specifier, source)?;
     let global = v8::Global::new(scope, module);
     modules(scope).0.insert(name.to_owned(), global);
+    modules(scope).1.insert(module.get_identity_hash());
 
     Some(module)
 }
@@ -192,13 +202,14 @@ fn resolve<'s>(
     context: v8::Local<'s, v8::Context>,
     specifier: v8::Local<'s, v8::String>,
     _attributes: v8::Local<'s, v8::FixedArray>,
-    _importer: v8::Local<'s, v8::Module>,
+    importer: v8::Local<'s, v8::Module>,
 ) -> Option<v8::Local<'s, v8::Module>> {
     v8::callback_scope!(unsafe scope, context);
 
     let specifier = specifier.to_rust_string_lossy(scope);
+    let from_node_module = modules(scope).1.contains(&importer.get_identity_hash());
 
-    module(scope, &specifier)
+    module(scope, &specifier, from_node_module)
 }
 
 /// Import a module with `import()`, which the bundle may do with the same modules as with `import`.
@@ -229,7 +240,7 @@ fn import_dynamically<'s>(
 
 /// A module's namespace, once it has been run.
 fn namespace<'s>(scope: &mut v8::PinScope<'s, '_>, specifier: &str) -> Option<v8::Local<'s, v8::Value>> {
-    let module = module(scope, specifier)?;
+    let module = module(scope, specifier, false)?;
 
     if module.get_status() == v8::ModuleStatus::Uninstantiated {
         module.instantiate_module(scope, resolve)?;

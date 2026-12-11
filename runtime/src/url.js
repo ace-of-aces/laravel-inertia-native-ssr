@@ -1,6 +1,7 @@
 // The web's `URL`, over the `url` crate's parser: core-js's takes about 12 µs to parse a URL, and Inertia parses one for
 // each of a page's links. `URLSearchParams` stays core-js's, and `searchParams` keeps the URL up to date.
 
+import { showAs } from './inspect.js';
 import { native as natives } from './native.js';
 
 const native = natives.url;
@@ -195,5 +196,22 @@ class LinkedSearchParams extends SearchParams {
         this.#update(this.toString());
     }
 }
+
+// Bundling renames the class, as it has a global's name...
+Object.defineProperty(URL, 'name', { value: 'URL', configurable: true });
+showAs(URL, (url) => ({
+    href: url.href,
+    origin: url.origin,
+    protocol: url.protocol,
+    username: url.username,
+    password: url.password,
+    host: url.host,
+    hostname: url.hostname,
+    port: url.port,
+    pathname: url.pathname,
+    search: url.search,
+    searchParams: url.searchParams,
+    hash: url.hash,
+}));
 
 globalThis.URL = URL;

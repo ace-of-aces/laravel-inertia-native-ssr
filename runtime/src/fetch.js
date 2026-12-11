@@ -5,6 +5,7 @@
 import { Body, extractBody, mixBody } from './body.js';
 import { AbortSignal, signals } from './dom.js';
 import { Headers, fill, freeze, isFrozen } from './headers.js';
+import { showAs } from './inspect.js';
 import { byteString, defineGlobal, dictionary, enumValue, required, string, tag, usvString } from './idl.js';
 
 const URLClass = globalThis.URL;
@@ -77,7 +78,7 @@ function requestInit(init) {
         'signal',
         'window',
     ]) {
-        const value = options[member];
+        const value = member === 'body' && init instanceof Request ? takeBody(init) : options[member];
 
         if (value === undefined) {
             result[member] = undefined;
@@ -103,6 +104,26 @@ function requestInit(init) {
     }
 
     return result;
+}
+
+/**
+ * The body of a request that's another's options, which browsers read as a `body` stream, and that the request takes,
+ * so that the other one can't read it anymore. There's no `body` here, so it's taken from the request itself.
+ */
+function takeBody(request) {
+    const body = requestBodies.get(request);
+
+    if (!body) {
+        return undefined;
+    }
+
+    if (body.used) {
+        throw new TypeError("The other request's body has already been read, so this one can't take it.");
+    }
+
+    body.used = true;
+
+    return body.bytes;
 }
 
 /** A signal that aborts when another one does, or never. */
@@ -363,6 +384,23 @@ export class Request {
 }
 
 tag(Request, 'Request');
+showAs(Request, (request) => ({
+    method: request.method,
+    url: request.url,
+    headers: request.headers,
+    destination: request.destination,
+    referrer: request.referrer,
+    referrerPolicy: request.referrerPolicy,
+    mode: request.mode,
+    credentials: request.credentials,
+    cache: request.cache,
+    redirect: request.redirect,
+    integrity: request.integrity,
+    keepalive: request.keepalive,
+    isReloadNavigation: request.isReloadNavigation,
+    isHistoryNavigation: request.isHistoryNavigation,
+    signal: request.signal,
+}));
 
 export class Response {
     #type = 'default';
@@ -520,6 +558,16 @@ export class Response {
 }
 
 tag(Response, 'Response');
+showAs(Response, (response) => ({
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+    bodyUsed: response.bodyUsed,
+    ok: response.ok,
+    redirected: response.redirected,
+    type: response.type,
+    url: response.url,
+}));
 
 /** An `unsigned short`, as Web IDL converts numbers to one. */
 function unsignedShort(value) {

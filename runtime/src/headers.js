@@ -1,6 +1,7 @@
 // `Headers`, as `Request` and `Response` have them. There's no `fetch()` to send them with, so they aren't filtered
 // for what a browser keeps scripts from sending or seeing, as they aren't in Node either.
 
+import { showAs } from './inspect.js';
 import { byteString, defineGlobal, pairIterable, required, sequence, tag } from './idl.js';
 
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
@@ -177,6 +178,7 @@ export class Headers {
 }
 
 tag(Headers, 'Headers');
+showAs(Headers, (headers) => Object.fromEntries(headers));
 
 export { fill, freeze, isFrozen };
 

@@ -114,7 +114,8 @@ fn hint(description: &str) -> Option<String> {
 
     let hint = match name {
         "fetch" | "XMLHttpRequest" | "WebSocket" | "EventSource" => {
-            "Pages can't make requests while they render on the server. Pass the data as props from the controller,              or request it once the page is in the browser, such as in an effect or `onMounted()`."
+            "Pages can't make requests while they render on the server. Pass the data as props from the controller, \
+             or request it once the page is in the browser, such as in an effect or `onMounted()`."
         }
         "window"
         | "document"
@@ -127,9 +128,10 @@ fn hint(description: &str) -> Option<String> {
         | "IntersectionObserver"
         | "ResizeObserver"
         | "MutationObserver" => {
-            "Only browsers have it, and pages render on the server first. Use it once the page is in the browser,              such as in an effect or `onMounted()`, or check `typeof` it first."
+            "Only browsers have it, and pages render on the server first. Use it once the page is in the browser, \
+             such as in an effect or `onMounted()`, or check `typeof` it first."
         }
-        "process" | "Buffer" | "require" | "global" | "__dirname" | "__filename" | "setImmediate" => {
+        "process" | "Buffer" | "require" | "global" | "__dirname" | "__filename" => {
             "The SSR bundle doesn't run in Node, but in V8 with the web's APIs, so it has to use those instead."
         }
         _ => return None,

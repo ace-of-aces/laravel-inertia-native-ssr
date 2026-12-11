@@ -25,9 +25,31 @@ onRender(() => {
     timers = new Map();
 });
 
+/**
+ * Write what `message()` returns, unless the log leaves out the level, so that what isn't written isn't formatted. Like
+ * the browser's, the console doesn't throw what formatting throws, such as for a revoked proxy.
+ */
 function write(level, message) {
-    if (writing) {
-        native.console.log(level, indentation ? message.replace(/^/gm, indentation) : message);
+    if (!writing || !native.console.enabled(level)) {
+        return;
+    }
+
+    let text;
+
+    try {
+        text = message();
+    } catch (error) {
+        text = `[The console couldn't show this, as showing it threw: ${describe(error)}]`;
+    }
+
+    native.console.log(level, indentation ? text.replace(/^/gm, indentation) : text);
+}
+
+function describe(error) {
+    try {
+        return String(error instanceof Error ? `${error.name}: ${error.message}` : error);
+    } catch {
+        return "an error that can't be shown either";
     }
 }
 
@@ -43,24 +65,26 @@ function elapsed(start) {
 
 const methods = {
     log(...data) {
-        write(INFO, format(...data));
+        write(INFO, () => format(...data));
     },
     info(...data) {
-        write(INFO, format(...data));
+        write(INFO, () => format(...data));
     },
     debug(...data) {
-        write(DEBUG, format(...data));
+        write(DEBUG, () => format(...data));
     },
     warn(...data) {
-        write(WARN, format(...data));
+        write(WARN, () => format(...data));
     },
     error(...data) {
-        write(ERROR, format(...data));
+        write(ERROR, () => format(...data));
     },
     trace(...data) {
-        const stack = (new Error().stack ?? '').split('\n').slice(2).join('\n');
+        write(DEBUG, () => {
+            const stack = (new Error().stack ?? '').split('\n').slice(4).join('\n');
 
-        write(DEBUG, `Trace${data.length ? `: ${format(...data)}` : ''}${stack ? `\n${stack}` : ''}`);
+            return `Trace${data.length ? `: ${format(...data)}` : ''}${stack ? `\n${stack}` : ''}`;
+        });
     },
     assert(condition = false, ...data) {
         if (condition) {
@@ -73,20 +97,20 @@ const methods = {
             data.unshift('Assertion failed');
         }
 
-        write(WARN, format(...data));
+        write(WARN, () => format(...data));
     },
     dir(item = undefined, options = undefined) {
-        write(INFO, inspect(item, { depth: options?.depth }));
+        write(INFO, () => inspect(item, { depth: options?.depth }));
     },
     dirxml(...data) {
-        write(INFO, format(...data));
+        write(INFO, () => format(...data));
     },
     table(tabularData = undefined, properties = undefined) {
-        write(INFO, table(tabularData, properties));
+        write(INFO, () => table(tabularData, properties));
     },
     group(...data) {
         if (data.length) {
-            write(INFO, format(...data));
+            write(INFO, () => format(...data));
         }
 
         indentation += '  ';
@@ -102,7 +126,7 @@ const methods = {
         const count = (counts.get(key) ?? 0) + 1;
 
         counts.set(key, count);
-        write(INFO, `${key}: ${count}`);
+        write(INFO, () => `${key}: ${count}`);
     },
     countReset(name = 'default') {
         const key = label(name);
@@ -110,14 +134,14 @@ const methods = {
         if (counts.has(key)) {
             counts.set(key, 0);
         } else {
-            write(WARN, `Count for '${key}' does not exist`);
+            write(WARN, () => `Count for '${key}' does not exist`);
         }
     },
     time(name = 'default') {
         const key = label(name);
 
         if (timers.has(key)) {
-            write(WARN, `Label '${key}' already exists for console.time()`);
+            write(WARN, () => `Label '${key}' already exists for console.time()`);
         } else {
             timers.set(key, native.time.now());
         }
@@ -126,18 +150,18 @@ const methods = {
         const key = label(name);
 
         if (!timers.has(key)) {
-            write(WARN, `No such label '${key}' for console.timeLog()`);
+            write(WARN, () => `No such label '${key}' for console.timeLog()`);
         } else {
-            write(INFO, format(`${key}: ${elapsed(timers.get(key))}`, ...data));
+            write(INFO, () => format(`${key}: ${elapsed(timers.get(key))}`, ...data));
         }
     },
     timeEnd(name = 'default') {
         const key = label(name);
 
         if (!timers.has(key)) {
-            write(WARN, `No such label '${key}' for console.timeEnd()`);
+            write(WARN, () => `No such label '${key}' for console.timeEnd()`);
         } else {
-            write(INFO, `${key}: ${elapsed(timers.get(key))}`);
+            write(INFO, () => `${key}: ${elapsed(timers.get(key))}`);
             timers.delete(key);
         }
     },
@@ -191,7 +215,9 @@ function table(data, properties) {
     }
 
     const header = ['(index)', ...(isMap ? ['Key'] : []), ...columns, ...(hasValues ? ['Values'] : [])];
-    const widths = header.map((column) => Math.max(column.length, ...rows.map((row) => (row[column] ?? '').length)) + 2);
+    const widths = header.map(
+        (column) => rows.reduce((width, row) => Math.max(width, (row[column] ?? '').length), column.length) + 2,
+    );
     const line = (left, middle, right) => left + widths.map((width) => '─'.repeat(width)).join(middle) + right;
     const cells = (values) => `│${values.map((value, i) => ` ${value.padEnd(widths[i] - 1)}`).join('│')}│`;
 
