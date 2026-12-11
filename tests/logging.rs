@@ -61,7 +61,7 @@ async fn the_console_writes_to_the_log_of_the_request() {
     };
 
     // Inertia's SSR server doesn't run, so it doesn't say that it does...
-    let [info, error] = &lines[..] else {
+    let [info, error, warning] = &lines[..] else {
         panic!("{logs}");
     };
 
@@ -74,6 +74,13 @@ async fn the_console_writes_to_the_log_of_the_request() {
             .as_str()
             .unwrap()
             .starts_with("TypeError: Reported\n    at")
+    );
+
+    // Such as terminal escape sequences, for whoever reads the log in one...
+    assert_eq!(warning["level"], "warning");
+    assert_eq!(
+        warning["message"],
+        "\\u{1b}[2J\\u{1b}[31mRed\\u{1b}[0m\\u{d} and\n\tlines"
     );
 
     for line in lines {

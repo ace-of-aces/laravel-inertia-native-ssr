@@ -109,7 +109,7 @@ fn error(scope: &mut Scope<'_, '_, '_, '_>, interrupt: &Interrupt) -> Error {
     }
 
     let exception = scope.exception().unwrap_or_else(|| v8::undefined(scope).into());
-    let description = console::describe(scope, exception);
+    let description = console::escape_controls(console::describe(scope, exception));
 
     match hint(&description) {
         Some(hint) => Error::Exception(format!("{description}\n{hint}")),
