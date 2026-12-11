@@ -19,7 +19,7 @@ without this crate:
 | ------------- | :--: | :--: | --------------------------------------------------------------------------------------------------------------- |
 | JavaScript    |  ✅  |  ✅  | All that V8 has, including `Temporal`.                                                                          |
 | `Intl`        |  ✅  |  ✅  | With the data of all locales. Dates are in the server's time zone, as in Node.                                  |
-| `WebAssembly` |  ⚠️  |  ✅  | Only `new WebAssembly.Module()` and `new WebAssembly.Instance()`. `instantiate()` and `compile()` never finish, so the page fails. |
+| `WebAssembly` |  ❌  |  ✅  | Its memory would be out of reach of `INERTIA_SSR_HEAP_LIMIT`, and pages don't need it.                           |
 | `import()`    |  ✅  |  ✅  | Of the modules that `import` can import.                                                                        |
 
 ## Web APIs

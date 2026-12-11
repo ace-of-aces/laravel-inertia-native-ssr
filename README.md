@@ -98,13 +98,13 @@ While `npm run dev` runs, Vite renders the pages, as it does without this crate.
 
 ## Configuration
 
-| Variable                 | Default                | Description                                                                  |
-| ------------------------ | ---------------------- | ---------------------------------------------------------------------------- |
-| `INERTIA_SSR`            | `false`                | Laravel's own switch for SSR.                                                |
-| `INERTIA_SSR_BUNDLE`     | `bootstrap/ssr/app.js` | The SSR bundle, relative to your application.                                |
-| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own runtime. |
-| `INERTIA_SSR_TIMEOUT`    | `5`                    | How many seconds a page may take to render, including its wait for a worker. |
-| `INERTIA_SSR_HEAP_LIMIT` | `256`                  | How many megabytes of memory the JavaScript of each worker may use.          |
+| Variable                 | Default                | Description                                                                                                                                |
+| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `INERTIA_SSR`            | `false`                | Laravel's own switch for SSR.                                                                                                              |
+| `INERTIA_SSR_BUNDLE`     | `bootstrap/ssr/app.js` | The SSR bundle, relative to your application.                                                                                              |
+| `INERTIA_SSR_WORKERS`    | `1`                    | How many pages render at once. Each worker takes memory for its own runtime.                                                               |
+| `INERTIA_SSR_TIMEOUT`    | `5`                    | How many seconds a page may take to render, including its wait for a worker.                                                               |
+| `INERTIA_SSR_HEAP_LIMIT` | `256`                  | How many megabytes of memory the JavaScript of each worker may use for its objects, and as many again for the bytes of its `ArrayBuffer`s. |
 
 ## When a page fails to render
 

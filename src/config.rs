@@ -21,8 +21,8 @@ pub struct NativeSsrConfig {
     #[env("INERTIA_SSR_TIMEOUT", seconds, default = 5)]
     pub timeout: ExactDuration,
 
-    /// How much memory the JavaScript of each worker may use, in megabytes. A page that needs more is rendered in the
-    /// browser instead.
+    /// How much memory the JavaScript of each worker may use for its objects, in megabytes, and as much again for the
+    /// bytes of its `ArrayBuffer`s. A page that needs more is rendered in the browser instead.
     #[env("INERTIA_SSR_HEAP_LIMIT", default = 256)]
     pub heap_limit: usize,
 }
