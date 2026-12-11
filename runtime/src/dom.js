@@ -187,7 +187,7 @@ for (const [name, value] of Object.entries({ NONE, CAPTURING_PHASE, AT_TARGET, B
     Object.defineProperty(Event.prototype, name, descriptor);
 }
 
-tag(Event);
+tag(Event, 'Event');
 
 /** Fire an event that the runtime made, whose `isTrusted` is true. */
 export function fire(target, event) {
@@ -332,7 +332,7 @@ export class EventTarget {
     }
 }
 
-tag(EventTarget);
+tag(EventTarget, 'EventTarget');
 
 function listenerOptions(options) {
     if (typeof options === 'boolean') {
@@ -421,7 +421,7 @@ export class CustomEvent extends Event {
     }
 }
 
-tag(CustomEvent);
+tag(CustomEvent, 'CustomEvent');
 
 export class ErrorEvent extends Event {
     #message;
@@ -463,7 +463,7 @@ export class ErrorEvent extends Event {
     }
 }
 
-tag(ErrorEvent);
+tag(ErrorEvent, 'ErrorEvent');
 
 export class MessageEvent extends Event {
     #data;
@@ -518,7 +518,7 @@ export class MessageEvent extends Event {
     }
 }
 
-tag(MessageEvent);
+tag(MessageEvent, 'MessageEvent');
 
 function usv(value) {
     return string(value).toWellFormed();
@@ -681,7 +681,7 @@ export class AbortSignal extends EventTarget {
 }
 
 defineEventHandler(AbortSignal.prototype, 'abort');
-tag(AbortSignal);
+tag(AbortSignal, 'AbortSignal');
 
 /** For other APIs: `addAbortAlgorithm`, `removeAbortAlgorithm`, `abort` and `create`. */
 export { signals };
@@ -698,7 +698,7 @@ export class AbortController {
     }
 }
 
-tag(AbortController);
+tag(AbortController, 'AbortController');
 
 /** Report an error that nothing caught, such as one in an event listener, to the log. It doesn't fail the render. */
 export function reportError(error) {

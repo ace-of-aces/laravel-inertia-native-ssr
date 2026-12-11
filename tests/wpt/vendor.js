@@ -111,6 +111,15 @@ export const TESTS = [
     'WebCryptoAPI/digest/digest.https.any.js',
     'WebCryptoAPI/getRandomValues.any.js',
     'WebCryptoAPI/randomUUID.https.any.js',
+    'xhr/formdata/append.any.js',
+    'xhr/formdata/constructor.any.js',
+    'xhr/formdata/delete.any.js',
+    'xhr/formdata/foreach.any.js',
+    'xhr/formdata/get.any.js',
+    'xhr/formdata/has.any.js',
+    'xhr/formdata/iteration.any.js',
+    'xhr/formdata/set-blob.any.js',
+    'xhr/formdata/set.any.js',
 ];
 
 const BASE = `https://raw.githubusercontent.com/web-platform-tests/wpt/${COMMIT}/`;

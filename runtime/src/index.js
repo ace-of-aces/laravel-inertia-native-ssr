@@ -11,7 +11,9 @@ import './intl.js';
 import './console.js';
 import './dom.js';
 import './messaging.js';
-import './web.js';
+import './encoding.js';
+import './blob.js';
+import './form-data.js';
 
 export { render } from './render.js';
 export { runTimer } from './timers.js';
