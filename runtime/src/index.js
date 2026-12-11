@@ -5,6 +5,7 @@
 // than globals, as in Node. Build it with `pnpm run build:runtime`.
 
 import './native.js';
+import './webassembly.js';
 import './timers.js';
 import 'core-js/web';
 import './url.js';

@@ -195,7 +195,7 @@ async fn pages_that_take_too_long_render_in_the_browser() {
 
 #[laravel::test]
 async fn pages_that_need_too_much_memory_render_in_the_browser() {
-    for component in ["Hungry", "Greedy"] {
+    for component in ["Hungry", "Greedy", "Hoarding"] {
         assert_fails(
             component,
             "the page needed more memory to render than `INERTIA_SSR_HEAP_LIMIT`",
@@ -204,6 +204,28 @@ async fn pages_that_need_too_much_memory_render_in_the_browser() {
         )
         .await;
     }
+}
+
+#[laravel::test]
+async fn buffers_may_take_as_much_memory_as_the_heap() {
+    let env = [("INERTIA_SSR_HEAP_LIMIT", "32"), ("INERTIA_SSR_TIMEOUT", "60")];
+
+    assert_fails("Encoding", "RangeError: Array buffer allocation failed", &env).await;
+    assert_reported("would need more memory than `INERTIA_SSR_HEAP_LIMIT` allows them");
+    assert_fails("Resizable", "RangeError: Invalid array buffer max length", &env).await;
+
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).with_envs(env).create();
+
+    assert_rendered(&get(&app, "/Churning").await, "2304 MB");
+}
+
+#[laravel::test]
+async fn pages_cant_use_webassembly() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(&get(&app, "/WebAssembly").await, "undefined");
 }
 
 async fn assert_fails(component: &str, error: &str, env: &[(&str, &str)]) {

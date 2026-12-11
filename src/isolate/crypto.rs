@@ -45,5 +45,7 @@ fn digest(scope: &mut v8::PinScope, arguments: v8::FunctionCallbackArguments, mu
         }
     };
 
-    result.set(native::array_buffer(scope, digest).into());
+    if let Some(buffer) = native::array_buffer_with(scope, &digest) {
+        result.set(buffer.into());
+    }
 }

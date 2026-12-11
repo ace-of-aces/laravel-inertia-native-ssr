@@ -105,8 +105,16 @@ fn error(scope: &mut Scope<'_, '_, '_, '_>, interrupt: &Interrupt) -> Error {
     }
 }
 
-/// What to do instead of using what only browsers or Node have, for an error that it's missing.
+/// What to do about an error: for a buffer that didn't fit, or for what only browsers or Node have, that it's missing.
 fn hint(description: &str) -> Option<String> {
+    if description.starts_with("RangeError: Array buffer allocation failed") {
+        return Some(
+            "The page's `ArrayBuffer`s, such as those of typed arrays, would need more memory than \
+             `INERTIA_SSR_HEAP_LIMIT` allows them."
+                .to_owned(),
+        );
+    }
+
     let name = description
         .strip_prefix("ReferenceError: ")?
         .split_once(" is not defined")?

@@ -164,7 +164,8 @@ async fn run(path: &str) -> Result<Outcome, String> {
 
     // The tests are classic scripts, which aren't strict as a module is, so they run in an indirect `eval()`. They run
     // when the page renders, rather than when the bundle loads, as rendering clears the timers that loading left. They
-    // have a `location`, as they would in a browser, for their relative URLs...
+    // have a `location`, as they would in a browser, for their relative URLs. The runtime has no WebAssembly, whose
+    // shared memory `common/sab.js` takes the constructor of `SharedArrayBuffer` from, so it's given one...
     let script = format!(
         r#"{harness}
 add_completion_callback((tests, harness) => globalThis.wptDone({{
@@ -181,6 +182,7 @@ add_completion_callback((tests, harness) => globalThis.wptDone({{
         r#"export default () => new Promise((resolve) => {{
     globalThis.location = new URL('http://web-platform.test:8000/{path}');
     globalThis.wptDone = resolve;
+    globalThis.WebAssembly = {{ Memory: class {{ buffer = new SharedArrayBuffer(0); }} }};
     (0, eval)({});
 }});
 "#,

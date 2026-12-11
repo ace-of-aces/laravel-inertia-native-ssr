@@ -225,6 +225,31 @@ const pages = {
     },
 
     Greedy: () => new Array(30_000_000).fill(0.5).length,
+
+    // V8's heap only has the small objects that own the bytes of buffers...
+    Hoarding: () => {
+        for (const hoard = []; ; ) {
+            hoard.push(new Uint8Array(8 * 1024 * 1024));
+        }
+    },
+
+    // In UTF-8, each `é` takes two bytes...
+    Encoding: () => new TextEncoder().encode('é'.repeat(17 * 1024 * 1024)).length,
+
+    Resizable: () => new ArrayBuffer(0, { maxByteLength: 64 * 1024 * 1024 }).maxByteLength,
+
+    // Buffers that are garbage are freed for new ones...
+    Churning: () => {
+        let total = 0;
+
+        for (let i = 0; i < 256; i++) {
+            total += new Uint8Array(8 * 1024 * 1024).length + new TextEncoder().encode('x'.repeat(1024 * 1024)).length;
+        }
+
+        return `${total / 1024 / 1024} MB`;
+    },
+
+    WebAssembly: () => typeof WebAssembly,
 };
 
 createServer(() => {}).listen({ port: 13714 }, () => console.log('Inertia SSR server started.'));

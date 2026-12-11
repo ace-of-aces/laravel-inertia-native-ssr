@@ -17,9 +17,18 @@ fn encode(scope: &mut v8::PinScope, arguments: v8::FunctionCallbackArguments, mu
     let Ok(string) = arguments.get(0).try_cast::<v8::String>() else {
         return;
     };
-    let bytes = string.to_rust_string_lossy(scope).into_bytes();
 
-    if let Some(array) = native::uint8_array(scope, bytes) {
+    // A lone surrogate takes 3 bytes, as U+FFFD does...
+    let length = string.utf8_length(scope);
+    let Some(buffer) = native::array_buffer(scope, length) else {
+        return;
+    };
+
+    // Nothing else has the new buffer yet...
+    let out = unsafe { native::buffer_bytes_mut(&buffer) };
+    string.write_utf8_v2(scope, out, v8::WriteFlags::kReplaceInvalidUtf8, None);
+
+    if let Some(array) = v8::Uint8Array::new(scope, buffer, 0, length) {
         result.set(array.into());
     }
 }
