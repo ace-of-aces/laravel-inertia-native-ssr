@@ -1,6 +1,7 @@
 // Nothing happens while a render waits, so instead of waiting out their delays, timers run one after another once the
 // render has nothing else to do.
 
+import { currentFrame, runInFrame } from './async-context.js';
 import { onRender } from './renders.js';
 
 const timers = new Map();
@@ -16,11 +17,11 @@ export function runTimer() {
         return false;
     }
 
-    const [id, { run, due }] = next;
+    const [id, { run, due, frame }] = next;
 
     timers.delete(id);
     now = due;
-    run();
+    runInFrame(frame, run, undefined, []);
 
     return true;
 }
@@ -28,9 +29,12 @@ export function runTimer() {
 // The last page may have left some, such as when it failed...
 onRender(() => timers.clear());
 
-/** Run `run` after `delay` milliseconds, which may be longer than `setTimeout` takes. Returns the timer's ID. */
+/**
+ * Run `run` after `delay` milliseconds, which may be longer than `setTimeout` takes, with the `AsyncLocalStorage`
+ * stores of now. Returns the timer's ID.
+ */
 export function schedule(run, delay) {
-    timers.set(++lastId, { run, due: now + delay });
+    timers.set(++lastId, { run, due: now + delay, frame: currentFrame() });
 
     return lastId;
 }
