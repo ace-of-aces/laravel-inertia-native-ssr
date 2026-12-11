@@ -436,6 +436,18 @@ async fn vite_renders_pages_while_its_dev_server_runs() {
     assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
 }
 
+#[laravel::test]
+async fn vite_doesnt_render_pages_outside_debug_mode() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path())
+        .with_env("APP_DEBUG", "false")
+        .create();
+
+    // A dev server that would fail the test if it got the page...
+    write(directory.path(), "public/hot", "http://127.0.0.1:1");
+    assert_rendered(&get(&app, "/Dashboard").await, "Hello, Taylor");
+}
+
 /// Start a server that renders a page like Vite does, once, and return its URL.
 fn dev_server() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();

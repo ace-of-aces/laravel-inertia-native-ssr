@@ -93,8 +93,8 @@ When you deploy, `bootstrap/ssr/app.js` has to be next to your application. You 
 
 ## Development
 
-While `npm run dev` runs, Vite renders the pages, as it does without this crate. Otherwise your bundle does, and with
-`APP_DEBUG` on, a new build of it is used right away. In production, restart the application.
+While `npm run dev` runs, with `APP_DEBUG` on, Vite renders the pages, as it does without this crate. Otherwise your
+bundle does, and with `APP_DEBUG` on, a new build of it is used right away. In production, restart the application.
 
 ## Configuration
 
