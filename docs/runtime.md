@@ -83,3 +83,10 @@ instead.
 Variables outside of your components are shared between requests, as with any SSR, so don't keep a visitor's data in
 them. What the runtime keeps starts over with each page: timers, `performance` marks, measures and observers, and
 `AsyncLocalStorage` stores.
+
+`Intl`'s formatters are shared between requests as well, as creating one is slow. `Intl.Collator`, `DateTimeFormat`,
+`ListFormat`, `NumberFormat`, `PluralRules` and `RelativeTimeFormat` return the formatter that an earlier call with the
+same locales and options created, and `toLocaleString()`, `toLocaleDateString()`, `toLocaleTimeString()` and
+`localeCompare()` format with those. So a page that formats as it renders doesn't need to keep its formatters outside of
+its components. A formatter's options can't be changed, so a page can only tell by comparing two of them, or by adding
+properties to one, which later requests get too.

@@ -144,7 +144,35 @@ async fn pages_share_intl_formatters() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
 
-    assert_rendered(&get(&app, "/Intl").await, "true | 1.234,6 | 1.235 | true | 1,234.5");
+    assert_rendered(
+        &get(&app, "/Intl").await,
+        "true | 1.234,6 | 1.235 | true | 1,234.5 | 1.234,56 | 1.235",
+    );
+}
+
+#[laravel::test]
+async fn pages_share_intl_formatters_with_methods() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    // All but the last two, which V8 keeps a formatter for itself...
+    assert_rendered(
+        &get(&app, "/IntlMethods").await,
+        "1 of 2 | 1 of 2 | 1 of 2 | 1 of 2 | 1 of 2 | 1 of 2 | 1 of 2 | 1 of 2 | 0 of 0 | 0 of 0",
+    );
+}
+
+#[laravel::test]
+async fn pages_format_dates_with_the_defaults_of_methods() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(
+        &get(&app, "/IntlDates").await,
+        "15/01/2026, 13:45:30 | Thursday | 15/01/2026, 13:45:30 UTC | 15/01/2026 | 15/01/2026, 13 | Thursday | \
+         15 Jan 2026 | TypeError | 13:45:30 | 2026, 13:45:30 | in the afternoon | TypeError | Invalid Date | \
+         15/01/2026, 22:45:30",
+    );
 }
 
 #[laravel::test]

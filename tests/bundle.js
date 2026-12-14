@@ -58,6 +58,77 @@ const pages = {
             format({ maximumFractionDigits: 0 }).format(1234.56),
             new Euros('de-DE', { style: 'currency', currency: 'EUR' }) instanceof Euros,
             new Intl.NumberFormat(new Intl.Locale('en-US')).format(1234.5),
+            format({}).format(1234.56),
+            format(Object.defineProperty({}, 'maximumFractionDigits', { value: 0 })).format(1234.56),
+        ].join(' | ');
+    },
+
+    IntlMethods: () => {
+        const date = new Date(Date.UTC(2026, 0, 15, 13, 45, 30));
+
+        // How many formatters two calls take, of how many times that they take one. V8's own methods take none that a
+        // page can see.
+        const formatters = (Formatter, method, call) => {
+            const { get } = Object.getOwnPropertyDescriptor(Formatter.prototype, method);
+            const taken = [];
+
+            Object.defineProperty(Formatter.prototype, method, {
+                get() {
+                    taken.push(this);
+
+                    return get.call(this);
+                },
+            });
+
+            try {
+                call();
+                call();
+            } finally {
+                Object.defineProperty(Formatter.prototype, method, { get });
+            }
+
+            return `${new Set(taken).size} of ${taken.length}`;
+        };
+
+        return [
+            formatters(Intl.NumberFormat, 'format', () => (1234.5).toLocaleString('de-DE', { style: 'percent' })),
+            formatters(Intl.NumberFormat, 'format', () => 1234n.toLocaleString('de-DE', { style: 'percent' })),
+            formatters(Intl.Collator, 'compare', () => 'a'.localeCompare('b', 'de-DE', { numeric: true })),
+            formatters(Intl.DateTimeFormat, 'format', () => date.toLocaleString('de-DE', { timeZone: 'UTC' })),
+            formatters(Intl.DateTimeFormat, 'format', () => date.toLocaleDateString('de-DE', { timeZone: 'UTC' })),
+            formatters(Intl.DateTimeFormat, 'format', () => date.toLocaleTimeString('de-DE', { timeZone: 'UTC' })),
+            formatters(Intl.NumberFormat, 'format', () => (1234.5).toLocaleString(['de-DE', 'en'])),
+            formatters(Intl.NumberFormat, 'format', () => (1234.5).toLocaleString('de-DE')),
+            formatters(Intl.Collator, 'compare', () => 'a'.localeCompare('b', 'de-DE')),
+            formatters(Intl.DateTimeFormat, 'format', () => date.toLocaleDateString('de-DE')),
+        ].join(' | ');
+    },
+
+    IntlDates: () => {
+        const date = new Date(Date.UTC(2026, 0, 15, 13, 45, 30));
+        const format = (method, options) => {
+            try {
+                return date[method]('en-GB', { timeZone: 'UTC', ...options });
+            } catch (error) {
+                return error.name;
+            }
+        };
+
+        return [
+            format('toLocaleString'),
+            format('toLocaleString', { weekday: 'long' }),
+            format('toLocaleString', { timeZoneName: 'short' }),
+            format('toLocaleDateString'),
+            format('toLocaleDateString', { hour: '2-digit' }),
+            format('toLocaleDateString', { weekday: 'long' }),
+            format('toLocaleDateString', { dateStyle: 'medium' }),
+            format('toLocaleDateString', { timeStyle: 'short' }),
+            format('toLocaleTimeString'),
+            format('toLocaleTimeString', { year: 'numeric' }),
+            format('toLocaleTimeString', { dayPeriod: 'short' }),
+            format('toLocaleTimeString', { dateStyle: 'medium' }),
+            new Date(NaN).toLocaleString('en-GB', { month: 'never' }),
+            date.toLocaleString('en-GB', Object.defineProperty({}, 'timeZone', { value: 'Asia/Tokyo' })),
         ].join(' | ');
     },
 
