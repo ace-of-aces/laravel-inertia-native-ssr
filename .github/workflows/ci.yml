@@ -26,8 +26,15 @@ jobs:
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
+        id: cache
         with:
           key: ${{ matrix.laravel }}
+
+      # rust-cache keeps v8's build output but not the library that its build script downloads
+      # next to it, so v8 can only be rebuilt after a partial restore if the script runs again.
+      - name: Let v8 download its library again
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo clean -p v8
 
       - uses: pnpm/action-setup@v4
 
