@@ -26,6 +26,12 @@ without this crate:
 | `WebAssembly` |  ❌  |  ✅  | Its memory would be out of reach of `INERTIA_SSR_HEAP_LIMIT`, and pages don't need it.                           |
 | `import()`    |  ✅  |  ✅  | Of the modules that `import` can import.                                                                        |
 
+Create `Intl`'s formatters, such as `Intl.NumberFormat` and `Intl.DateTimeFormat`, once, outside of your components,
+rather than each time a page renders. Creating one takes ICU tens of microseconds, here as in Node, and each holds memory
+that `INERTIA_SSR_HEAP_LIMIT` doesn't count, until a garbage collection frees it. A page that creates many as it renders
+is slower, and its worker takes more memory. `toLocaleString()` and `localeCompare()` without options are fine: V8 keeps
+the formatter that they use.
+
 ## Web APIs
 
 | What                                              | Here | Node | Notes                                                                                                                                           |

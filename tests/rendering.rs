@@ -140,11 +140,14 @@ async fn pages_keep_async_local_storage_across_awaits_but_not_renders() {
 }
 
 #[laravel::test]
-async fn pages_share_intl_formatters() {
+async fn pages_get_intl_formatters_of_their_own() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();
 
-    assert_rendered(&get(&app, "/Intl").await, "true | 1.234,6 | 1.235 | true | 1,234.5");
+    let rendered = " | false | 1.234,6 | 1,234.5";
+
+    assert_rendered(&get(&app, "/Intl").await, rendered);
+    assert_rendered(&get(&app, "/Intl").await, rendered);
 }
 
 #[laravel::test]

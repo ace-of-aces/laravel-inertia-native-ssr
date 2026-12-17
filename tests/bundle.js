@@ -48,15 +48,16 @@ const pages = {
         ].join(' | ');
     },
 
-    Intl: () => {
-        const format = (options) => new Intl.NumberFormat('de-DE', options);
-        class Euros extends Intl.NumberFormat {}
+    // A formatter that another page got could have what that page left on it, such as its visitor's data...
+    Intl: ({ props }) => {
+        const format = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
+        const left = format.visitor;
+        format.visitor = props.name;
 
         return [
-            format({ maximumFractionDigits: 1 }) === format({ maximumFractionDigits: 1 }),
-            format({ maximumFractionDigits: 1 }).format(1234.56),
-            format({ maximumFractionDigits: 0 }).format(1234.56),
-            new Euros('de-DE', { style: 'currency', currency: 'EUR' }) instanceof Euros,
+            left,
+            format === new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }),
+            format.format(1234.56),
             new Intl.NumberFormat(new Intl.Locale('en-US')).format(1234.5),
         ].join(' | ');
     },
