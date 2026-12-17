@@ -6,6 +6,10 @@ for what pages do while they render. Some of those are written in Rust, such as 
 randomness and digests, and the rest in JavaScript. They pass the [web-platform-tests](../tests/wpt) that browsers do,
 except for what's left out below.
 
+Some of that is left out on purpose: the runtime can't read files, make requests, or see the environment or other
+processes, so a package in your bundle can't reach your `.env`. The README's [Isolation](../README.md#isolation) section
+explains what that protects against, and what it doesn't.
+
 So the runtime is neither Node nor a browser. The tables compare it with Node, as that's what renders your pages
 without this crate:
 
