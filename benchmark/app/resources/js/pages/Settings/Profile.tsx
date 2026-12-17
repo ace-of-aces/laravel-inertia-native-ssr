@@ -13,13 +13,25 @@ interface Props {
     preferences: Record<string, string | boolean>;
 }
 
+// Creating a formatter takes ICU long, in Node as well, so each time zone's is created once, and kept for later requests,
+// as `@/lib/format` does with its formatters.
+const timeFormats = new Map<string, Intl.DateTimeFormat>();
+
+function timeIn(timeZone: string, now: string) {
+    let format = timeFormats.get(timeZone);
+
+    if (format === undefined) {
+        format = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' });
+        timeFormats.set(timeZone, format);
+    }
+
+    return format.format(new Date(now));
+}
+
 // A light page: a form, and not much to compute.
 export default function SettingsProfile({ profile, timezones, sessions, preferences }: Props) {
     const { now } = usePage<SharedProps>().props;
     const form = useForm(profile);
-
-    const timeIn = (timeZone: string) =>
-        new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(now));
 
     return (
         <AppLayout title="Profile" breadcrumbs={[{ label: 'Settings' }, { label: 'Profile' }]}>
@@ -72,7 +84,7 @@ export default function SettingsProfile({ profile, timezones, sessions, preferen
                             >
                                 {timezones.map((timezone) => (
                                     <option key={timezone} value={timezone}>
-                                        {timezone.replace(/_/g, ' ')} ({timeIn(timezone)})
+                                        {timezone.replace(/_/g, ' ')} ({timeIn(timezone, now)})
                                     </option>
                                 ))}
                             </select>
