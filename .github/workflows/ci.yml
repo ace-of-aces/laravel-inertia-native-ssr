@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        laravel: [0.2.0, 0.3.0]
+        laravel: [0.2.0, 0.3.0, 0.4.0]
     env:
       CARGO_INCREMENTAL: 0
     steps:
