@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="252" viewBox="0 0 960 252" role="img" aria-labelledby="chart-title chart-description">
 <title id="chart-title">laravel-inertia-native-ssr vs. Inertia's Node SSR server</title>
-<desc id="chart-description">Response time, idle server: Node 4.33 ms, native 2.81 ms. Throughput, 1 worker: Node 390, native 660. Throughput, 4 workers: Node 878, native 1,303. Memory after load: Node 2,521 MB, native 418 MB.</desc>
+<desc id="chart-description">Response time, idle server: Node 4.23 ms, native 2.82 ms. Throughput, 1 worker: Node 415, native 690. Throughput, 4 workers: Node 1,083, native 1,480. Memory after load: Node 1,277 MB, native 426 MB.</desc>
 <style>
   svg { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   .surface { fill: #ffffff; stroke: rgba(11, 11, 11, 0.10); }
@@ -34,35 +34,35 @@
 </g>
 <text x="24" y="76" class="title">Response time, idle server</text>
 <text x="24" y="92" class="secondary">median, one request at a time</text>
-<text x="24" y="126" class="headline">1.54× faster</text>
-<path d="M24,148H166A4,4 0 0 1 170,152V164A4,4 0 0 1 166,168H24Z" class="node"><title>Node: 4.33 ms</title></path>
-<text x="176" y="162" class="value">4.33 ms</text>
-<path d="M24,176H114.8A4,4 0 0 1 118.8,180V192A4,4 0 0 1 114.8,196H24Z" class="native"><title>Native: 2.81 ms</title></path>
-<text x="124.8" y="190" class="value">2.81 ms</text>
+<text x="24" y="126" class="headline">1.50× faster</text>
+<path d="M24,148H166A4,4 0 0 1 170,152V164A4,4 0 0 1 166,168H24Z" class="node"><title>Node: 4.23 ms</title></path>
+<text x="176" y="162" class="value">4.23 ms</text>
+<path d="M24,176H117.5A4,4 0 0 1 121.5,180V192A4,4 0 0 1 117.5,196H24Z" class="native"><title>Native: 2.82 ms</title></path>
+<text x="127.5" y="190" class="value">2.82 ms</text>
 <line x1="24" x2="24" y1="144" y2="200" class="axis"/>
 <text x="258" y="76" class="title">Throughput, 1 worker</text>
 <text x="258" y="92" class="secondary">requests/s, 16 connections</text>
-<text x="258" y="126" class="headline">1.69× more</text>
-<path d="M258,148H340.2A4,4 0 0 1 344.2,152V164A4,4 0 0 1 340.2,168H258Z" class="node"><title>Node: 390</title></path>
-<text x="350.2" y="162" class="value">390</text>
-<path d="M258,176H400A4,4 0 0 1 404,180V192A4,4 0 0 1 400,196H258Z" class="native"><title>Native: 660</title></path>
-<text x="410" y="190" class="value">660</text>
+<text x="258" y="126" class="headline">1.66× more</text>
+<path d="M258,148H342A4,4 0 0 1 346,152V164A4,4 0 0 1 342,168H258Z" class="node"><title>Node: 415</title></path>
+<text x="352" y="162" class="value">415</text>
+<path d="M258,176H400A4,4 0 0 1 404,180V192A4,4 0 0 1 400,196H258Z" class="native"><title>Native: 690</title></path>
+<text x="410" y="190" class="value">690</text>
 <line x1="258" x2="258" y1="144" y2="200" class="axis"/>
 <text x="492" y="76" class="title">Throughput, 4 workers</text>
 <text x="492" y="92" class="secondary">requests/s, 16 connections</text>
-<text x="492" y="126" class="headline">1.48× more</text>
-<path d="M492,148H586.4A4,4 0 0 1 590.4,152V164A4,4 0 0 1 586.4,168H492Z" class="node"><title>Node: 878</title></path>
-<text x="596.4" y="162" class="value">878</text>
-<path d="M492,176H634A4,4 0 0 1 638,180V192A4,4 0 0 1 634,196H492Z" class="native"><title>Native: 1,303</title></path>
-<text x="644" y="190" class="value">1,303</text>
+<text x="492" y="126" class="headline">1.37× more</text>
+<path d="M492,148H594.9A4,4 0 0 1 598.9,152V164A4,4 0 0 1 594.9,168H492Z" class="node"><title>Node: 1,083</title></path>
+<text x="604.9" y="162" class="value">1,083</text>
+<path d="M492,176H634A4,4 0 0 1 638,180V192A4,4 0 0 1 634,196H492Z" class="native"><title>Native: 1,480</title></path>
+<text x="644" y="190" class="value">1,480</text>
 <line x1="492" x2="492" y1="144" y2="200" class="axis"/>
 <text x="726" y="76" class="title">Memory after load</text>
 <text x="726" y="92" class="secondary">app + Node, 4 workers</text>
-<text x="726" y="126" class="headline">83% less</text>
-<path d="M726,148H868A4,4 0 0 1 872,152V164A4,4 0 0 1 868,168H726Z" class="node"><title>Node: 2,521 MB</title></path>
-<text x="878" y="162" class="value">2,521 MB</text>
-<path d="M726,176H746.2A4,4 0 0 1 750.2,180V192A4,4 0 0 1 746.2,196H726Z" class="native"><title>Native: 418 MB</title></path>
-<text x="756.2" y="190" class="value">418 MB</text>
+<text x="726" y="126" class="headline">67% less</text>
+<path d="M726,148H868A4,4 0 0 1 872,152V164A4,4 0 0 1 868,168H726Z" class="node"><title>Node: 1,277 MB</title></path>
+<text x="878" y="162" class="value">1,277 MB</text>
+<path d="M726,176H770.7A4,4 0 0 1 774.7,180V192A4,4 0 0 1 770.7,196H726Z" class="native"><title>Native: 426 MB</title></path>
+<text x="780.7" y="190" class="value">426 MB</text>
 <line x1="726" x2="726" y1="144" y2="200" class="axis"/>
-<text x="24" y="234" class="footer">MacBook Pro, Apple M1, 8 cores · 3 rounds of 10 s · all benchmark pages in turn · details: benchmark/results/2026-12-11-12-05-darwin-arm64/report.md</text>
+<text x="24" y="234" class="footer">MacBook Pro, Apple M1, 8 cores · 3 rounds of 10 s · all benchmark pages in turn · details: benchmark/results/2026-12-17-14-50-darwin-arm64/report.md</text>
 </svg>
