@@ -32,7 +32,8 @@
 Don't reopen these unless asked:
 
 - Approach: in-process V8. Rejected: a Bun sidecar or Bun AOT, JSC, and Deno crates.
-- Measured and rejected: `--single-threaded-gc`, `--max-lazy`, `--turbolev`, bytecode flags, the platform's thread count, a larger young generation, idle `low_memory_notification`, forced GC, and the V8 sandbox / pointer compression.
+- Measured and rejected: `--single-threaded-gc`, `--max-lazy`, `--turbolev`, bytecode flags, the platform's thread count, a larger young generation, idle `low_memory_notification`, forced GC, and pointer compression.
+- Deferred: the V8 sandbox, until the `v8` crate publishes a build with it and has an allocator that counts buffers inside it. Not measured yet.
 
 ## Benchmark
 
