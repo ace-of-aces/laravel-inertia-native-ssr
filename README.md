@@ -132,8 +132,7 @@ Node.
 
 The pages render inside your application's process, though. What goes wrong in the JavaScript, takes too long or needs
 too much memory only fails the page, but a crash of V8 itself, such as from a bug in V8, ends the application, as it
-would end Node's SSR server. V8's sandbox, which would contain some of those bugs, isn't turned on: it puts the heaps of
-all workers within 4 GB together, and the buffers of pages couldn't be counted against `INERTIA_SSR_HEAP_LIMIT`.
+would end Node's SSR server.
 
 ## What the JavaScript can use
 
