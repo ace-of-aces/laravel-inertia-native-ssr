@@ -140,6 +140,34 @@ async fn pages_keep_async_local_storage_across_awaits_but_not_renders() {
 }
 
 #[laravel::test]
+async fn pages_format_with_locales_as_v8_does() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    // What V8's own methods return, including their errors...
+    let rendered = "1.234,50\u{a0}€ | 12,345,679T | 25% | 0.25 | 15/01/2026, 13:45:30 | 15/01/2026, 13 | \
+                    2026, 13:45:30 | Thursday | 15.1.2026 | Invalid Date | 1 | 1 | TypeError: Invalid option : timeStyle | \
+                    RangeError: Value never out of range for Date.prototype.toLocaleString options property month | \
+                    RangeError: Value nope out of range for String.prototype.localeCompare options property sensitivity | \
+                    TypeError: Number.prototype.toLocaleString requires that 'this' be a Number";
+
+    // The second time, with the formatters that the first kept...
+    assert_rendered(&get(&app, "/LocaleMethods").await, rendered);
+    assert_rendered(&get(&app, "/LocaleMethods").await, rendered);
+}
+
+#[laravel::test]
+async fn pages_cant_change_how_locale_methods_format() {
+    let directory = with_bundle(BUNDLE);
+    let app = common::configure(directory.path()).create();
+
+    assert_rendered(
+        &get(&app, "/LocalePatched").await,
+        "$1,234.50 Jan 15 1 | $1,234.50 Jan 15 1 | 100\u{a0}%",
+    );
+}
+
+#[laravel::test]
 async fn pages_get_intl_formatters_of_their_own() {
     let directory = with_bundle(BUNDLE);
     let app = common::configure(directory.path()).create();

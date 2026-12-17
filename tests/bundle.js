@@ -62,6 +62,86 @@ const pages = {
         ].join(' | ');
     },
 
+    // The methods keep the formatters that they create, which mustn't change what they return...
+    LocaleMethods: () => {
+        const date = new Date(Date.UTC(2026, 0, 15, 13, 45, 30));
+        const utc = { timeZone: 'UTC' };
+        const percent = { style: 'percent' };
+        const attempt = (call) => {
+            try {
+                return call();
+            } catch (error) {
+                return `${error.name}: ${error.message}`;
+            }
+        };
+
+        const formatted = [
+            (1234.5).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }),
+            12345678901234567890n.toLocaleString('en-US', { notation: 'compact' }),
+            (0.25).toLocaleString('en-US', percent),
+        ];
+
+        // The same options, changed...
+        percent.style = 'decimal';
+
+        return [
+            ...formatted,
+            (0.25).toLocaleString('en-US', percent),
+            date.toLocaleString('en-GB', utc),
+            date.toLocaleDateString('en-GB', { ...utc, hour: '2-digit' }),
+            date.toLocaleTimeString('en-GB', { ...utc, year: 'numeric' }),
+            date.toLocaleString('en-GB', { ...utc, weekday: 'long' }),
+            date.toLocaleDateString(['de-DE', 'en'], utc),
+            new Date(NaN).toLocaleString('en-GB', { month: 'never' }),
+            'a10'.localeCompare('a2', 'en', { numeric: true }),
+            'ä'.localeCompare('z', 'sv', { sensitivity: 'base' }),
+            attempt(() => date.toLocaleDateString('en-GB', { ...utc, timeStyle: 'short' })),
+            attempt(() => date.toLocaleString('en-GB', { month: 'never' })),
+            attempt(() => 'a'.localeCompare('b', 'en', { sensitivity: 'nope' })),
+            attempt(() => Number.prototype.toLocaleString.call('1', 'en', {})),
+        ].join(' | ');
+    },
+
+    // What a page does to `Intl` doesn't change the methods, as in Node, so it can't reach the formatters that they keep
+    // either...
+    LocalePatched: () => {
+        const date = new Date(Date.UTC(2026, 0, 15, 13, 45, 30));
+        const format = () =>
+            [
+                (1234.5).toLocaleString('en-US', { style: 'currency', currency: 'USD' }),
+                date.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }),
+                'a10'.localeCompare('a2', 'en', { numeric: true }),
+            ].join(' ');
+        const before = format();
+        const { Collator, DateTimeFormat, NumberFormat } = Intl;
+        const prototypes = [Collator, DateTimeFormat, NumberFormat].map((Formatter) => [
+            Formatter.prototype,
+            Object.getOwnPropertyDescriptors(Formatter.prototype),
+        ]);
+
+        try {
+            for (const [prototype] of prototypes) {
+                for (const method of ['format', 'compare']) {
+                    Object.defineProperty(prototype, method, { get: () => () => 'patched', configurable: true });
+                }
+            }
+
+            Intl.Collator = Intl.DateTimeFormat = Intl.NumberFormat = function () {
+                return { format: () => 'replaced', compare: () => 'replaced' };
+            };
+
+            return [before, format(), (1).toLocaleString('de-DE', { style: 'percent' })].join(' | ');
+        } finally {
+            Object.assign(Intl, { Collator, DateTimeFormat, NumberFormat });
+
+            for (const [prototype, descriptors] of prototypes) {
+                delete prototype.compare;
+                delete prototype.format;
+                Object.defineProperties(prototype, descriptors);
+            }
+        }
+    },
+
     Requests: async () => {
         const form = new FormData();
         form.append('name', 'Ada');
