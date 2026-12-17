@@ -28,7 +28,7 @@ tokio = { version = "1", features = ["rt", "sync", "time"] }
 tracing = "0.1"
 # The native `URL` of the JavaScript, which is much faster than core-js's.
 url = "2.5"
-v8 = "158"
+v8 = "158.1"
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
