@@ -9,6 +9,7 @@ import './webassembly.js';
 import './timers.js';
 import 'core-js/web';
 import './url.js';
+import './locale.js';
 import './console.js';
 import './dom.js';
 import './messaging.js';
