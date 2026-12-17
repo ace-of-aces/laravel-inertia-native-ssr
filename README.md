@@ -130,9 +130,10 @@ The JavaScript can't read files, make requests, or see the environment or other 
 HTML it renders, and what it writes to the `console`. So a package in your bundle can't reach your `.env`, as it could in
 Node.
 
-The pages render inside your application's process, though. What goes wrong in the JavaScript, takes too long or needs
-too much memory only fails the page, but a crash of V8 itself, such as from a bug in V8, ends the application, as it
-would end Node's SSR server.
+> [!WARNING]
+> The pages render inside your application's process. What goes wrong in the JavaScript, takes too long or needs too
+> much memory only fails the page, but a crash of V8 itself, such as from a bug in V8, ends the whole application. With
+> Node's SSR server, such a crash would only end the SSR server, and pages would render in the browser until it restarted.
 
 ## What the JavaScript can use
 
