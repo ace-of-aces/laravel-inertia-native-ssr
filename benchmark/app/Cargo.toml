@@ -10,7 +10,7 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = "0.3"
+laravel-rust = "0.4"
 # The crate under test, from this repository.
 laravel-inertia-native-ssr = { path = "../.." }
 mimalloc = "0.1"
