@@ -14,17 +14,18 @@ with React, Svelte and Vue.
 
 ## Installation
 
-Laravel Rust 0.2, 0.3 or 0.4 is required, and Inertia's Vite plugin, which the starter kits come with.
+Laravel Rust 0.2 or newer, below 1.0, is required, and Inertia's Vite plugin, which the starter kits come with.
 
 ```shell
 cargo add laravel-inertia-native-ssr
 ```
 
-If your application uses Laravel Rust 0.2 or 0.3, keep Cargo from adding 0.4 next to it, now and after each
-`cargo update`, with your version after `--precise`:
+If your application doesn't use the newest Laravel Rust, Cargo adds the newest next to your version, and the application
+won't compile. Replace it with yours, now and after each `cargo update`. For example, if Cargo added 0.5.0 to an
+application on 0.4.0:
 
 ```shell
-cargo update laravel-rust@0.4.0 --precise 0.3.0
+cargo update laravel-rust@0.5.0 --precise 0.4.0
 ```
 
 The first build downloads V8, which makes your application's binary about 45 MB larger.
