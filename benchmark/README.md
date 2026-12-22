@@ -3,7 +3,7 @@
 These compare Inertia's own Node SSR server with this crate, on a Laravel Rust application with Inertia and React whose
 pages do the kind of work real ones do.
 
-- [`app/`](app) is the application: Laravel Rust 0.4, Inertia 3, React 19, Tailwind.
+- [`app/`](app) is the application: Laravel Rust 0.5, Inertia 3, React 19, Tailwind.
 - [`harness/`](harness) runs the benchmarks and writes the reports.
 - [`results/`](results) has a directory per run, with its `report.md`, a `summary.svg` of its headline numbers, and the
   `raw.json` that both are made from.
