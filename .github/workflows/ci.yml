@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        laravel: [0.2.0, 0.3.0, 0.4.0]
+        laravel: [0.2.0, 0.3.0, 0.4.0, 0.5.0, latest]
     env:
       CARGO_INCREMENTAL: 0
     steps:
@@ -53,7 +53,16 @@ jobs:
         run: pnpm run build:adapters
 
       - name: Use Laravel Rust ${{ matrix.laravel }}
-        run: cargo update laravel-rust --precise ${{ matrix.laravel }}
+        env:
+          LARAVEL_VERSION: ${{ matrix.laravel }}
+          # Cargo would otherwise skip a release that needs a newer Rust than this crate, and `latest` would test an old one.
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: allow
+        run: |
+          if [ "$LARAVEL_VERSION" = latest ]; then
+            cargo update laravel-rust
+          else
+            cargo update laravel-rust --precise "$LARAVEL_VERSION"
+          fi
 
       - name: Check formatting
         run: cargo fmt --check
